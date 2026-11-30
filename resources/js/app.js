@@ -99,6 +99,8 @@ document.querySelectorAll('[data-referencia-pago-preview]').forEach((dialogo) =>
 });
 
 const actualizarFormulariosDeTramite = (contenedor) => {
+    if (!contenedor) return;
+
     const departamento = contenedor.querySelector('[data-tramite-departamento]');
     const formulario = contenedor.querySelector('[data-tramite-formulario]');
     if (!departamento || !formulario) return;

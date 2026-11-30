@@ -75,6 +75,8 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
             Route::get('/{solicitud}/documentos/{documento}/previsualizar', [SolicitudController::class, 'previsualizarDocumento'])->name('documentos.previsualizar');
             Route::get('/{solicitud}/archivos/{campo}', [SolicitudController::class, 'descargarArchivoRespuesta'])->name('archivos.descargar');
             Route::get('/{solicitud}/archivos/{campo}/previsualizar', [SolicitudController::class, 'previsualizarArchivoRespuesta'])->name('archivos.previsualizar');
+            Route::get('/{solicitud}/dependientes/{campo}/{indice}/{documento}/previsualizar', [SolicitudController::class, 'previsualizarDocumentoDependiente'])->name('dependientes.documentos.previsualizar');
+            Route::get('/{solicitud}/dependientes/{campo}/{indice}/{documento}', [SolicitudController::class, 'descargarDocumentoDependiente'])->name('dependientes.documentos.descargar');
         });
     });
     Route::prefix('solicitudes/{solicitud}')->middleware(['accesos.role:superadmin,superuser', 'accesos.solicitud-area'])->group(function () {

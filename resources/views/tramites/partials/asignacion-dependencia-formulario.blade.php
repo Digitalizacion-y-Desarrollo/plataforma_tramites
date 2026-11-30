@@ -16,6 +16,6 @@
             <option value="{{ $version->id }}" data-departamento="{{ $version->formulario->departamento_accesos_id }}" @selected(old('_modal') === $modo && old('formulario_version_id') === $version->id)>{{ $version->formulario->nombre }} · v{{ $version->numero_version }}</option>
         @endforeach
     </select>
-    <p class="mt-2 text-xs text-neza-muted">Solo se muestran formularios del departamento elegido.</p>
+    <p class="mt-2 text-xs text-neza-muted">Solo se muestran versiones publicadas del departamento elegido.</p>
     @error('formulario_version_id')<p class="mt-2 text-sm text-rose-700">{{ $message }}</p>@enderror
 </div>
