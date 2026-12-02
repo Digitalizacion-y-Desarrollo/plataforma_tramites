@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Integrations\AccesosClient;
+use App\Integrations\TesoreriaClient;
 use App\Models\AreaOperativa;
 use App\Models\Auditoria;
 use App\Models\FormularioVersion;
@@ -10,6 +11,7 @@ use App\Models\Tramite;
 use App\Models\TramiteEstado;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +32,7 @@ class TramiteController extends Controller
         ]);
 
         $tramites = Tramite::query()
-            ->with(['estado', 'formularioActivo.formulario'])
+            ->with(['estado', 'formularioActivo.formulario', 'ultimoFormularioAsociado.formulario'])
             ->where('tipo', $tipoCatalogo)
             ->when($filtros['q'] ?? null, function ($consulta, string $busqueda): void {
                 $consulta->where(function ($subconsulta) use ($busqueda): void {
@@ -73,7 +75,9 @@ class TramiteController extends Controller
         }
 
         $versionesActuales = $tramites->getCollection()
-            ->flatMap(fn (Tramite $tramite) => $tramite->formularioActivo)
+            ->flatMap(fn (Tramite $tramite) => $tramite->formularioActivo->isNotEmpty()
+                ? $tramite->formularioActivo
+                : $tramite->ultimoFormularioAsociado)
             ->pluck('id');
 
         $formularios = FormularioVersion::query()
@@ -93,6 +97,17 @@ class TramiteController extends Controller
         return $this->index($accesos);
     }
 
+    public function tramitesTesoreria(TesoreriaClient $tesoreria)
+    {
+        try {
+            return response()->json(['data' => $tesoreria->tramitesCatalogo()]);
+        } catch (\Throwable $exception) {
+            Log::warning('No fue posible consultar el catálogo de trámites de Tesorería.', ['exception' => $exception]);
+
+            return response()->json(['message' => 'No fue posible cargar los trámites de Tesorería. Intenta nuevamente.'], 503);
+        }
+    }
+
     /**
      * Show the form for creating a new resource.
      */
@@ -109,12 +124,14 @@ class TramiteController extends Controller
         $request->merge(['requisitos' => $this->normalizarRequisitos($request->input('requisitos', []))]);
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:200'],
+            'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'required_unless:flujo_pago,SIN_PAGO'],
             'flujo_pago' => ['required', 'in:SIN_PAGO,PAGO_DIRECTO,PAGO_POST_VALIDACION'],
+            'origen_ficha_pago' => ['required', 'in:SISTEMA_EXTERNO,GENERADA_EN_PORTAL'],
             'pago_vigencia_dias' => ['nullable', 'integer', 'min:1', 'max:3650', 'required_unless:flujo_pago,SIN_PAGO'],
             'tiempo_estimado' => ['nullable', 'string', 'max:100'],
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
@@ -139,7 +156,7 @@ class TramiteController extends Controller
 
         DB::transaction(function () use ($datos, $request, $departamento): void {
             $tramite = Tramite::create([
-                'clave' => $this->generarClave(), 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
+                'clave' => $this->generarClave(), 'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
                 'tramite_estado_id' => $this->estadoId('BORRADOR'),
@@ -177,12 +194,14 @@ class TramiteController extends Controller
         $request->merge(['requisitos' => $this->normalizarRequisitos($request->input('requisitos', []))]);
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:200'],
+            'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'required_unless:flujo_pago,SIN_PAGO'],
             'flujo_pago' => ['required', 'in:SIN_PAGO,PAGO_DIRECTO,PAGO_POST_VALIDACION'],
+            'origen_ficha_pago' => ['required', 'in:SISTEMA_EXTERNO,GENERADA_EN_PORTAL'],
             'pago_vigencia_dias' => ['nullable', 'integer', 'min:1', 'max:3650', 'required_unless:flujo_pago,SIN_PAGO'],
             'tiempo_estimado' => ['nullable', 'string', 'max:100'],
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
@@ -208,7 +227,7 @@ class TramiteController extends Controller
         DB::transaction(function () use ($catalogo_tramite, $datos, $request, $departamento): void {
             $anteriores = $this->datosAuditoria($catalogo_tramite);
             $catalogo_tramite->update([
-                'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
+                'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
             ]);
@@ -290,8 +309,8 @@ class TramiteController extends Controller
     private function datosAuditoria(Tramite $tramite): array
     {
         return $tramite->only([
-            'clave', 'nombre', 'descripcion', 'departamento_accesos_id', 'departamento_nombre_snapshot',
-            'activo', 'tramite_estado_id', 'duracion', 'costo', 'costo_pago', 'flujo_pago',
+            'clave', 'id_tramite_tesoreria', 'nombre', 'descripcion', 'departamento_accesos_id', 'departamento_nombre_snapshot',
+            'activo', 'tramite_estado_id', 'duracion', 'costo', 'costo_pago', 'flujo_pago', 'origen_ficha_pago',
             'pago_vigencia_dias', 'tiempo_estimado', 'modalidades', 'requisitos', 'proceso',
             'preguntas_frecuentes', 'descarga_expira_dias',
             'doc_a_obtener', 'vigencia_doc', 'sujeto_inspeccion', 'criterios_resolucion', 'unidad_administrativa_responsable',
@@ -322,6 +341,7 @@ class TramiteController extends Controller
             'costo' => isset($datos['costo']) ? ['$'.number_format((float) $datos['costo'], 2).' PESOS'] : null,
             'costo_pago' => $datos['flujo_pago'] === 'SIN_PAGO' ? null : $datos['costo'],
             'flujo_pago' => $datos['flujo_pago'],
+            'origen_ficha_pago' => $datos['origen_ficha_pago'],
             'pago_vigencia_dias' => $datos['flujo_pago'] === 'SIN_PAGO' ? null : $datos['pago_vigencia_dias'],
             'tiempo_estimado' => $datos['tiempo_estimado'] ?? null,
             'modalidades' => $modalidades,

@@ -31,5 +31,16 @@ class AppServiceProvider extends ServiceProvider
             $portada = Schema::hasTable('configuraciones_generales') ? ConfiguracionGeneral::query()->value('portada_storage_key') : null;
             $view->with(compact('canalesAyuda', 'portada'));
         });
+
+        View::composer('partials.publico.header', function ($view): void {
+            $avisoImportante = ConfiguracionGeneral::AVISO_PREDETERMINADO;
+            if (Schema::hasTable('configuraciones_generales') && Schema::hasColumn('configuraciones_generales', 'aviso_importante')) {
+                $configuracion = ConfiguracionGeneral::query()->first();
+                if ($configuracion) {
+                    $avisoImportante = $configuracion->aviso_importante;
+                }
+            }
+            $view->with('avisoImportante', $avisoImportante);
+        });
     }
 }

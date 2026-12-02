@@ -13,6 +13,7 @@ class Tramite extends Model
 
     protected $fillable = [
         'clave',
+        'id_tramite_tesoreria',
         'nombre',
         'descripcion',
         'departamento_accesos_id',
@@ -27,6 +28,7 @@ class Tramite extends Model
         'costo',
         'costo_pago',
         'flujo_pago',
+        'origen_ficha_pago',
         'pago_vigencia_dias',
         'tiempo_estimado',
         'modalidades',
@@ -44,6 +46,7 @@ class Tramite extends Model
     {
         return [
             'activo' => 'boolean',
+            'id_tramite_tesoreria' => 'integer',
             'costo' => 'array',
             'modalidades' => 'array',
             'requisitos' => 'array',
@@ -94,5 +97,10 @@ class Tramite extends Model
     public function formularioActivo(): BelongsToMany
     {
         return $this->formulariosVersiones()->wherePivot('activo', true);
+    }
+
+    public function ultimoFormularioAsociado(): BelongsToMany
+    {
+        return $this->formulariosVersiones()->orderByPivot('fecha_inicio_vigencia', 'desc');
     }
 }

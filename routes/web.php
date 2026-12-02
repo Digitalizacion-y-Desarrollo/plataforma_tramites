@@ -4,6 +4,7 @@ use App\Http\Controllers\AccesosSesionController;
 use App\Http\Controllers\ActaNacimientoOcrController;
 use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\AreaOperativaController;
+use App\Http\Controllers\AvisoImportanteController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CanalAyudaController;
 use App\Http\Controllers\CategoriaTramiteController;
@@ -28,15 +29,16 @@ Route::post('/admin/login', [AccesosSesionController::class, 'store'])->name('ac
 Route::get('/admin/cerrar-sesion', [AccesosSesionController::class, 'confirmarCierre'])->name('accesos.logout.confirm');
 Route::prefix('tramites')->name('portal.tramites.')->controller(PublicoController::class)->group(function () {
     Route::get('/', 'tramites')->name('index');
-    Route::get('/expedientes/verificar', 'verificarExpediente')->middleware('throttle:5,1')->name('expedientes.verificar');
-    Route::post('/expedientes/token', 'solicitarTokenExpediente')->middleware('throttle:5,15')->name('expedientes.token.solicitar');
+    Route::get('/expedientes/verificar', 'verificarExpediente')->name('expedientes.verificar');
+    Route::post('/expedientes/sincronizar', 'sincronizarExpedienteTesoreria')->name('expedientes.sincronizar');
+    Route::post('/expedientes/token', 'solicitarTokenExpediente')->name('expedientes.token.solicitar');
     Route::post('/expedientes/token/verificar', 'verificarTokenExpediente')->middleware('throttle:10,1')->name('expedientes.token.verificar');
     Route::get('/{tramite}/iniciar', 'iniciar')->name('iniciar');
     Route::post('/{tramite}/solicitudes', 'storeSolicitud')->name('solicitudes.store');
     Route::get('/{tramite}', 'detalle')->name('detalle');
 });
 Route::prefix('consulta')->name('consulta.')->controller(PublicoController::class)->group(function () {
-    Route::post('/token', 'solicitarToken')->middleware('throttle:5,15')->name('token.solicitar');
+    Route::post('/token', 'solicitarToken')->name('token.solicitar');
     Route::post('/verificar', 'verificarToken')->middleware('throttle:10,1')->name('token.verificar');
     Route::post('/cancelar', 'cancelarConsultaPendiente')->name('cancelar');
     Route::get('/solicitudes', 'solicitudesConsulta')->name('solicitudes');
@@ -104,6 +106,8 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         Route::put('configuracion/canales-ayuda', [CanalAyudaController::class, 'update'])->name('canales-ayuda.update');
         Route::get('configuracion/portada', [PortadaController::class, 'edit'])->name('portada.edit');
         Route::put('configuracion/portada', [PortadaController::class, 'update'])->name('portada.update');
+        Route::get('configuracion/avisos-importantes', [AvisoImportanteController::class, 'edit'])->name('avisos-importantes.edit');
+        Route::put('configuracion/avisos-importantes', [AvisoImportanteController::class, 'update'])->name('avisos-importantes.update');
     });
     Route::middleware('accesos.role:superuser')->group(function () {
         Route::prefix('dependencias/{dependencia}')
@@ -138,6 +142,7 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
             Route::delete('grupos-campos/{grupo}/campos/{campo}', 'destroyCampoGrupo')->name('formulario.grupos-campos.campos.destroy');
             Route::post('grupos-campos/{grupo}/condiciones', 'storeCondicionGrupo')->name('formulario.grupos-campos.condiciones.store');
         });
+        Route::get('catalogo-tramites/tesoreria', [TramiteController::class, 'tramitesTesoreria'])->name('catalogo-tramites.tesoreria');
         Route::resource('catalogo-tramites', TramiteController::class);
         Route::resource('categorias-tramites', CategoriaTramiteController::class)->except(['show', 'destroy'])->parameters(['categorias-tramites' => 'categoria']);
         Route::get('categorias-tramites/{categoria}/tramites', [CategoriaTramiteController::class, 'editTramites'])->name('categorias-tramites.tramites.edit');
@@ -149,7 +154,6 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         Route::post('catalogo-tramites/{catalogo_tramite}/publicar', [TramiteController::class, 'publicar'])->name('catalogo-tramites.publicar');
         Route::post('catalogo-tramites/{catalogo_tramite}/archivar', [TramiteController::class, 'archivar'])->name('catalogo-tramites.archivar');
         Route::get('configuracion/general', [ConfiguracionGeneralController::class, 'edit'])->name('configuracion-general.edit');
-        Route::put('configuracion/general', [ConfiguracionGeneralController::class, 'update'])->name('configuracion-general.update');
         Route::resource('catalogo-estados', EstadoSolicitudesController::class);
         Route::patch('catalogo-estados/{catalogo_estado}/estado', [EstadoSolicitudesController::class, 'cambiarEstado'])->name('catalogo-estados.estado');
         Route::resource('catalogo-estados-formularios', FormularioEstadosController::class)->parameters(['catalogo-estados-formularios' => 'catalogo_estado_formulario']);

@@ -1,12 +1,13 @@
 @php($enlaceServicios = request()->routeIs('portal.publico') ? '#servicios' : route('portal.publico').'#servicios')
 <header class="relative z-30 bg-white/95 shadow-sm backdrop-blur">
+    @if (filled($avisoImportante))
     <div data-public-notice class="bg-[#340c1b] text-white">
         <div class="mx-auto flex min-h-10 max-w-[1440px] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-[72px]">
             <div class="flex min-w-0 items-center gap-2 text-[11px] sm:text-[13px]">
                 <svg class="size-4 shrink-0" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
                 </svg>
-                <p class="truncate">Consulta requisitos y costos antes de iniciar. La información de cada trámite indica su modalidad vigente.</p>
+                <p class="break-words">{{ $avisoImportante }}</p>
             </div>
             <button type="button" data-dismiss-public-notice class="grid size-7 shrink-0 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="Cerrar aviso">
                 <svg class="size-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
@@ -15,6 +16,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <div class="mx-auto flex min-h-[100px] max-w-[1440px] items-center justify-between gap-5 px-4 py-3 sm:px-6 lg:min-h-[124px] lg:px-[72px]">
         <a href="{{ route('portal.publico') }}" class="flex min-w-0 items-center gap-3" aria-label="Ir al inicio">

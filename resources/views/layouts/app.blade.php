@@ -18,6 +18,7 @@
             request()->routeIs('configuracion-general.*') => 'Configuración general',
             request()->routeIs('canales-ayuda.*') => 'Canales de ayuda',
             request()->routeIs('portada.*') => 'Foto de portada',
+            request()->routeIs('avisos-importantes.*') => 'Avisos importantes',
             request()->routeIs('api-keys.*') => 'API Keys',
             request()->routeIs('servicios-interes.*') => 'Servicios de interés',
             request()->routeIs('dependencias.*') => 'Dependencias',
@@ -50,7 +51,7 @@
                 <span class="text-sm font-bold leading-tight text-neza-ink">Portal de Trámites</span>
                 <span class="text-xs font-medium leading-tight text-neza-muted">Portal del Servidor Público</span>
             </div>
-            <nav class="nav min-w-0 grid-cols-[minmax(0,1fr)] [&_details]:min-w-0 [&_details_div]:min-w-0 [&_details_div]:grid-cols-[minmax(0,1fr)] [&_details_div_a]:block [&_details_div_a]:min-w-0 [&_details_div_a]:truncate" aria-label="Navegación principal">
+            <nav data-admin-navigation class="nav min-w-0 grid-cols-[minmax(0,1fr)] [&_details]:min-w-0 [&_details_div]:min-w-0 [&_details_div]:grid-cols-[minmax(0,1fr)] [&_details_div_a]:block [&_details_div_a]:min-w-0 [&_details_div_a]:truncate" aria-label="Navegación principal">
                 <span class="side-label">Principal</span>
                 @if (! $isColaborador)
                 <a @class(['active' => request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><svg class="nav-icon" aria-hidden="true" fill="none"
@@ -122,9 +123,9 @@
                 </details>
                 @endif
                 @if ($isSuperadmin || $isSuperuser)
-                <details class="group" @if (request()->routeIs('servicios-interes.*') || request()->routeIs('canales-ayuda.*') || request()->routeIs('configuracion-general.*') || request()->routeIs('api-keys.*')) open @endif>
+                <details class="group" @if (request()->routeIs('servicios-interes.*') || request()->routeIs('canales-ayuda.*') || request()->routeIs('configuracion-general.*') || request()->routeIs('api-keys.*') || request()->routeIs('avisos-importantes.*')) open @endif>
                     <summary
-                        class="flex cursor-pointer list-none items-center gap-[11px] rounded-[10px] px-3 py-[11px] text-[13px] font-medium text-[#667085] outline-none transition hover:bg-neza-wine-soft hover:text-neza-wine focus-visible:ring-2 focus-visible:ring-neza-wine [&::-webkit-details-marker]:hidden{{ request()->routeIs('servicios-interes.*') || request()->routeIs('canales-ayuda.*') || request()->routeIs('configuracion-general.*') || request()->routeIs('api-keys.*') ? ' active' : '' }}">
+                        class="flex cursor-pointer list-none items-center gap-[11px] rounded-[10px] px-3 py-[11px] text-[13px] font-medium text-[#667085] outline-none transition hover:bg-neza-wine-soft hover:text-neza-wine focus-visible:ring-2 focus-visible:ring-neza-wine [&::-webkit-details-marker]:hidden{{ request()->routeIs('servicios-interes.*') || request()->routeIs('canales-ayuda.*') || request()->routeIs('configuracion-general.*') || request()->routeIs('api-keys.*') || request()->routeIs('avisos-importantes.*') ? ' active' : '' }}">
                     <svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24"
                         stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -145,6 +146,7 @@
                         <a href="{{ route('api-keys.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('api-keys.*')])>API Keys</a>
                         <a href="{{ route('canales-ayuda.edit') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('canales-ayuda.*')])>Canales de ayuda</a>
                         <a href="{{ route('portada.edit') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('portada.*')])>Foto de portada</a>
+                        <a href="{{ route('avisos-importantes.edit') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('avisos-importantes.*')])>Avisos importantes</a>
                         <a href="{{ route('servicios-interes.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('servicios-interes.*')])>Servicios y enlaces de interés</a>
                         <a href="{{ route('solicitudes.areas.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('solicitudes.areas.*')])>Áreas operativas</a>
                     </div>
@@ -204,6 +206,7 @@
         </div>
     </div>
     @include('partials.accesibilidad')
+    @include('partials.loading-overlay')
 </body>
 
 </html>
