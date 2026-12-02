@@ -4,6 +4,7 @@ use App\Http\Controllers\AccesosSesionController;
 use App\Http\Controllers\ActaNacimientoOcrController;
 use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\AreaOperativaController;
+use App\Http\Controllers\AvisoImportanteController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CanalAyudaController;
 use App\Http\Controllers\CategoriaTramiteController;
@@ -105,6 +106,8 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         Route::put('configuracion/canales-ayuda', [CanalAyudaController::class, 'update'])->name('canales-ayuda.update');
         Route::get('configuracion/portada', [PortadaController::class, 'edit'])->name('portada.edit');
         Route::put('configuracion/portada', [PortadaController::class, 'update'])->name('portada.update');
+        Route::get('configuracion/avisos-importantes', [AvisoImportanteController::class, 'edit'])->name('avisos-importantes.edit');
+        Route::put('configuracion/avisos-importantes', [AvisoImportanteController::class, 'update'])->name('avisos-importantes.update');
     });
     Route::middleware('accesos.role:superuser')->group(function () {
         Route::prefix('dependencias/{dependencia}')
@@ -151,7 +154,6 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         Route::post('catalogo-tramites/{catalogo_tramite}/publicar', [TramiteController::class, 'publicar'])->name('catalogo-tramites.publicar');
         Route::post('catalogo-tramites/{catalogo_tramite}/archivar', [TramiteController::class, 'archivar'])->name('catalogo-tramites.archivar');
         Route::get('configuracion/general', [ConfiguracionGeneralController::class, 'edit'])->name('configuracion-general.edit');
-        Route::put('configuracion/general', [ConfiguracionGeneralController::class, 'update'])->name('configuracion-general.update');
         Route::resource('catalogo-estados', EstadoSolicitudesController::class);
         Route::patch('catalogo-estados/{catalogo_estado}/estado', [EstadoSolicitudesController::class, 'cambiarEstado'])->name('catalogo-estados.estado');
         Route::resource('catalogo-estados-formularios', FormularioEstadosController::class)->parameters(['catalogo-estados-formularios' => 'catalogo_estado_formulario']);

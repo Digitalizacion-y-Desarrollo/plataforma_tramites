@@ -548,6 +548,7 @@ document.querySelectorAll('[data-modal-open]').forEach((boton) => {
             modal.querySelector('#editar-tiempo').value = boton.dataset.tramiteTiempoEstimado || '';
             modal.querySelector('#editar-expira').value = boton.dataset.tramiteExpiraDias || '';
             modal.querySelector('#editar-flujo-pago').value = boton.dataset.tramiteFlujoPago || 'SIN_PAGO';
+            modal.querySelector('#editar-origen-ficha-pago').value = boton.dataset.tramiteOrigenFichaPago || 'SISTEMA_EXTERNO';
             modal.querySelector('#editar-pago-vigencia').value = boton.dataset.tramitePagoVigencia || '';
             let detalleAdministrativo = {};
             try {

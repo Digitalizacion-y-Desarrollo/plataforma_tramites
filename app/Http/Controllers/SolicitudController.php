@@ -10,7 +10,6 @@ use App\Mail\SolicitudRechazadaMail;
 use App\Mail\SolicitudReferenciaPagoMail;
 use App\Models\AreaOperativa;
 use App\Models\Auditoria;
-use App\Models\ConfiguracionGeneral;
 use App\Models\EstadoSolicitud;
 use App\Models\Expediente;
 use App\Models\FormularioCampo;
@@ -440,7 +439,7 @@ class SolicitudController extends Controller
 
         $capturasAdministrativas = $this->capturasAdministrativas($solicitud);
 
-        $origenFichaPago = $this->origenFichaPago();
+        $origenFichaPago = $this->origenFichaPago($solicitud);
 
         $regimenesFiscales = RegimenFiscal::query()->where('activo', true)->orderBy('clave')->get(['id', 'clave', 'nombre']);
 
@@ -854,7 +853,7 @@ class SolicitudController extends Controller
 
     public function enviarFichaPago(Request $request, Solicitud $solicitud)
     {
-        abort_unless($this->origenFichaPago() === 'SISTEMA_EXTERNO', 422, 'La configuraciÃ³n actual genera la ficha de pago desde el portal.');
+        abort_unless($this->origenFichaPago($solicitud) === 'SISTEMA_EXTERNO', 422, 'El trámite tiene configurada la ficha generada en el portal.');
         $solicitud->load('estado');
         $this->autorizarFichaPago($solicitud);
         abort_if(SolicitudPago::query()->where('solicitud_id', $solicitud->id)->exists(), 422, 'La solicitud ya tiene una ficha de pago.');
@@ -902,7 +901,6 @@ class SolicitudController extends Controller
 
     public function reemplazarFichaPago(Request $request, Solicitud $solicitud)
     {
-        abort_unless($this->origenFichaPago() === 'SISTEMA_EXTERNO', 422, 'La configuraciÃ³n actual genera la ficha de pago desde el portal.');
         $solicitud->load(['estado', 'pago']);
         $this->autorizarReemplazoFichaPago($solicitud);
         $datos = $request->validate([
@@ -944,7 +942,7 @@ class SolicitudController extends Controller
 
     public function generarReferenciaPago(Request $request, Solicitud $solicitud)
     {
-        abort_unless($this->origenFichaPago() === 'GENERADA_EN_PORTAL', 422, 'La configuraciÃ³n actual requiere cargar una ficha de pago externa.');
+        abort_unless($this->origenFichaPago($solicitud) === 'GENERADA_EN_PORTAL', 422, 'El trámite requiere cargar una ficha de pago externa.');
         $solicitud->load(['estado', 'tramite', 'expediente']);
         $this->autorizarReferenciaPago($solicitud);
         $vistaPrevia = $this->vistaPreviaReferenciaPago($request, $solicitud);
@@ -992,7 +990,7 @@ class SolicitudController extends Controller
 
     public function previsualizarReferenciaPago(Request $request, Solicitud $solicitud)
     {
-        abort_unless($this->origenFichaPago() === 'GENERADA_EN_PORTAL', 422, 'La configuraciÃ³n actual requiere cargar una ficha de pago externa.');
+        abort_unless($this->origenFichaPago($solicitud) === 'GENERADA_EN_PORTAL', 422, 'El trámite requiere cargar una ficha de pago externa.');
         $solicitud->load(['estado', 'tramite', 'expediente']);
         $this->autorizarReferenciaPago($solicitud);
         abort_if(SolicitudPago::query()->where('solicitud_id', $solicitud->id)->exists(), 422, 'La solicitud ya tiene una referencia de pago.');
@@ -1374,13 +1372,11 @@ class SolicitudController extends Controller
         return $this->capturasAdministrativas($solicitud)->contains('incompleta', true);
     }
 
-    private function origenFichaPago(): string
+    private function origenFichaPago(Solicitud $solicitud): string
     {
-        if (! Schema::hasTable('configuraciones_generales')) {
-            return 'SISTEMA_EXTERNO';
-        }
+        $tramite = $solicitud->tramite ?? Tramite::withTrashed()->find($solicitud->tramite_id);
 
-        return ConfiguracionGeneral::query()->value('origen_ficha_pago') ?? 'SISTEMA_EXTERNO';
+        return $tramite?->origen_ficha_pago ?? 'SISTEMA_EXTERNO';
     }
 
     private function validarFichaPago(Request $request): array
@@ -1403,6 +1399,7 @@ class SolicitudController extends Controller
     {
         $pago = $solicitud->pago;
         abort_unless($solicitud->estado?->clave === 'EN_ESPERA_DE_PAGO' && $pago && ! $pago->fecha_pago_validado && ! $pago->vencido(), 422, 'La ficha de pago no puede reemplazarse.');
+        abort_unless($pago->fichaVigente()->exists(), 422, 'La solicitud no tiene una ficha externa vigente para reemplazar.');
     }
 
     private function guardarFichaPago($archivo, string $indicaciones, SolicitudPago $pago, int $version, ?string $motivoReemplazo, array $actor, ?string &$archivoGuardado): SolicitudPagoFicha

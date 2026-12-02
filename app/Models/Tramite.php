@@ -28,6 +28,7 @@ class Tramite extends Model
         'costo',
         'costo_pago',
         'flujo_pago',
+        'origen_ficha_pago',
         'pago_vigencia_dias',
         'tiempo_estimado',
         'modalidades',

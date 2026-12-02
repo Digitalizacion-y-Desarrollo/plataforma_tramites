@@ -131,6 +131,7 @@ class TramiteController extends Controller
             'duracion' => ['nullable', 'string', 'max:100'],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'required_unless:flujo_pago,SIN_PAGO'],
             'flujo_pago' => ['required', 'in:SIN_PAGO,PAGO_DIRECTO,PAGO_POST_VALIDACION'],
+            'origen_ficha_pago' => ['required', 'in:SISTEMA_EXTERNO,GENERADA_EN_PORTAL'],
             'pago_vigencia_dias' => ['nullable', 'integer', 'min:1', 'max:3650', 'required_unless:flujo_pago,SIN_PAGO'],
             'tiempo_estimado' => ['nullable', 'string', 'max:100'],
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
@@ -200,6 +201,7 @@ class TramiteController extends Controller
             'duracion' => ['nullable', 'string', 'max:100'],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'required_unless:flujo_pago,SIN_PAGO'],
             'flujo_pago' => ['required', 'in:SIN_PAGO,PAGO_DIRECTO,PAGO_POST_VALIDACION'],
+            'origen_ficha_pago' => ['required', 'in:SISTEMA_EXTERNO,GENERADA_EN_PORTAL'],
             'pago_vigencia_dias' => ['nullable', 'integer', 'min:1', 'max:3650', 'required_unless:flujo_pago,SIN_PAGO'],
             'tiempo_estimado' => ['nullable', 'string', 'max:100'],
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
@@ -308,7 +310,7 @@ class TramiteController extends Controller
     {
         return $tramite->only([
             'clave', 'id_tramite_tesoreria', 'nombre', 'descripcion', 'departamento_accesos_id', 'departamento_nombre_snapshot',
-            'activo', 'tramite_estado_id', 'duracion', 'costo', 'costo_pago', 'flujo_pago',
+            'activo', 'tramite_estado_id', 'duracion', 'costo', 'costo_pago', 'flujo_pago', 'origen_ficha_pago',
             'pago_vigencia_dias', 'tiempo_estimado', 'modalidades', 'requisitos', 'proceso',
             'preguntas_frecuentes', 'descarga_expira_dias',
             'doc_a_obtener', 'vigencia_doc', 'sujeto_inspeccion', 'criterios_resolucion', 'unidad_administrativa_responsable',
@@ -339,6 +341,7 @@ class TramiteController extends Controller
             'costo' => isset($datos['costo']) ? ['$'.number_format((float) $datos['costo'], 2).' PESOS'] : null,
             'costo_pago' => $datos['flujo_pago'] === 'SIN_PAGO' ? null : $datos['costo'],
             'flujo_pago' => $datos['flujo_pago'],
+            'origen_ficha_pago' => $datos['origen_ficha_pago'],
             'pago_vigencia_dias' => $datos['flujo_pago'] === 'SIN_PAGO' ? null : $datos['pago_vigencia_dias'],
             'tiempo_estimado' => $datos['tiempo_estimado'] ?? null,
             'modalidades' => $modalidades,
