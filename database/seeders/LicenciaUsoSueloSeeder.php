@@ -92,7 +92,7 @@ class LicenciaUsoSueloSeeder extends Seeder
             $seccion = FormularioSeccion::create(['id' => (string) Str::uuid(), 'formulario_version_id' => $versionId, 'clave' => $clave, 'titulo' => $titulo, 'orden' => $indice + 1, 'activo' => true]);
             foreach ($definiciones as $orden => $definicion) {
                 [$claveCampo, $etiqueta, $tipo, $configuracion] = array_pad($definicion, 4, null);
-                $campos[$claveCampo] = FormularioCampo::create(['id' => (string) Str::uuid(), 'seccion_id' => $seccion->id, 'clave' => $claveCampo, 'etiqueta' => $etiqueta, 'tipo' => $tipo ?? 'TEXT', 'requerido' => true, 'orden' => $orden + 1, 'configuracion' => $configuracion, 'activo' => true]);
+                $campos[$claveCampo] = FormularioCampo::create(['id' => (string) Str::uuid(), 'seccion_id' => $seccion->id, 'clave' => $claveCampo, 'etiqueta' => $etiqueta, 'tipo' => $tipo ?? 'TEXT', 'requerido' => $claveCampo !== 'soy_extranjero', 'orden' => $orden + 1, 'configuracion' => $configuracion, 'activo' => true]);
             }
         }
         $campos['mapa_predio']->update(['configuracion' => ['domicilio_origen_id' => $campos['domicilio_predio']->id]]);
@@ -128,9 +128,6 @@ class LicenciaUsoSueloSeeder extends Seeder
         }
         $mostrar('ine', 'identificacion_fisica', 'INE');
         $mostrar('pasaporte', 'identificacion_fisica', 'Pasaporte');
-        foreach (['identificacion_fisica', 'ine', 'pasaporte'] as $campo) {
-            $marcado($campo, 'soy_extranjero', 'HIDE');
-        }
         $marcado('situacion_migratoria', 'soy_extranjero');
         $mostrar('otro_documento', 'tipo_posesion', 'Otro');
     }

@@ -1014,6 +1014,7 @@ document.querySelectorAll('[data-mapa-ubicacion]').forEach((contenedor) => {
         mensaje.textContent = 'Ubicación obtenida del domicilio. Puedes ajustar el marcador.';
     });
 });
+    if (!vista.matches('form')) {
     const obtenerValor = (campoId) => {
         const controles = [...vista.querySelectorAll(`[data-campo-control="${campoId}"]`)];
         const control = controles[0];
@@ -1087,6 +1088,7 @@ document.querySelectorAll('[data-mapa-ubicacion]').forEach((contenedor) => {
     });
 
     aplicarCondiciones();
+    }
 });
 
 document.querySelectorAll('[data-reenviar-en]').forEach((boton) => {

@@ -72,6 +72,17 @@
             <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{{ $message }}</div>
         @enderror
 
+        @if ($esBorrador && $admiteCorreccionIdentificacion)
+            <section class="rounded-xl border border-neza-line bg-white p-5 shadow-sm">
+                <h2 class="font-bold text-neza-ink">Corrección de identificación</h2>
+                <p class="mt-1 text-sm text-neza-muted">Hace opcional “Soy extranjero” y permite elegir INE o pasaporte sin ocultar la identificación. La documentación migratoria conserva sus condiciones. Revisa el borrador antes de publicarlo.</p>
+                <form action="{{ route('formulario.versiones.corregir-identificacion', [$formulario, $version]) }}" method="POST" class="mt-4" data-confirm-action data-confirm-title="¿Corregir la identificación?" data-confirm-text="Se ajustarán los campos y condiciones de identificación de este borrador." data-confirm-button="Sí, corregir">
+                    @csrf
+                    <button type="submit" data-submit-lock class="rounded-lg bg-neza-wine px-4 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neza-wine">Aplicar corrección al borrador</button>
+                </form>
+            </section>
+        @endif
+
         @if ($historialVersiones->count() > 1)
             <section class="rounded-xl border border-neza-line bg-white p-5 shadow-sm" aria-labelledby="historial-versiones">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

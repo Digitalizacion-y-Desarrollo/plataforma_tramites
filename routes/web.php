@@ -132,6 +132,7 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
             Route::delete('condiciones/{condicion}', 'destroyCondicion')->name('formulario.condiciones.destroy');
             Route::post('versiones', 'storeVersion')->name('formulario.versiones.store');
             Route::post('versiones/{version}/publicar', 'publicarVersion')->name('formulario.versiones.publicar');
+            Route::post('versiones/{version}/corregir-identificacion', 'corregirIdentificacion')->name('formulario.versiones.corregir-identificacion');
             Route::post('versiones/{version}/archivar', 'archivarVersion')->name('formulario.versiones.archivar');
             Route::post('grupos-campos', 'storeGrupoCampos')->name('formulario.grupos-campos.store');
             Route::delete('grupos-campos/{grupo}/campos/{campo}', 'destroyCampoGrupo')->name('formulario.grupos-campos.campos.destroy');

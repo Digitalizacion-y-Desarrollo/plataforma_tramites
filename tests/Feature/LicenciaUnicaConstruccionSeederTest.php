@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\PublicoController;
 use App\Models\Formulario;
 use App\Models\Tramite;
+use Database\Seeders\ConstanciaMunicipalIdentificacionUsoPredioSeeder;
 use Database\Seeders\LicenciaUnicaConstruccionSeeder;
+use Database\Seeders\LicenciaUsoSueloSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -153,5 +156,85 @@ class LicenciaUnicaConstruccionSeederTest extends TestCase
         $this->assertSame(1, $formulario->versiones()->count());
         $this->assertSame(1, DB::table('tramite_formulario')->where('tramite_id', $tramite->id)->count());
         $this->assertSame($camposAntes, DB::table('formulario_campos')->count());
+    }
+
+    public function test_identificacion_y_documento_migratorio_son_condicionales_en_los_tres_formularios(): void
+    {
+        foreach ([LicenciaUnicaConstruccionSeeder::class, LicenciaUsoSueloSeeder::class, ConstanciaMunicipalIdentificacionUsoPredioSeeder::class] as $seeder) {
+            $this->seed($seeder);
+        }
+
+        foreach (['Licencia Única de Construcción', 'Licencia de Uso de Suelo', 'Constancia Municipal de Identificación y Uso del Predio'] as $nombre) {
+            $version = Formulario::where('nombre', $nombre)->firstOrFail()->versiones()->firstOrFail();
+            $campos = $version->secciones()->with(['campos.opciones', 'campos.condicionesDestino.campoOrigen.opciones'])->get()->flatMap->campos->keyBy('clave');
+            foreach ($campos as $campo) {
+                $campo->setRelation('gruposCampos', collect());
+            }
+            $this->assertFalse((bool) $campos['soy_extranjero']->requerido);
+            $controlador = new PublicoController;
+            $visible = new \ReflectionMethod($controlador, 'esVisible');
+            $requerido = new \ReflectionMethod($controlador, 'esRequerido');
+            $fisica = $campos['tipo_persona']->opciones->firstWhere('etiqueta', 'Física')->valor;
+            foreach (['INE', 'Pasaporte'] as $identificacion) {
+                foreach ([false, true] as $extranjero) {
+                    $respuestas = [
+                        $campos['tipo_persona']->id => $fisica,
+                        $campos['identificacion_fisica']->id => $campos['identificacion_fisica']->opciones->firstWhere('etiqueta', $identificacion)->valor,
+                    ];
+                    if ($extranjero) {
+                        $respuestas[$campos['soy_extranjero']->id] = '1';
+                    }
+                    $this->assertFalse($requerido->invoke($controlador, $campos['soy_extranjero'], $respuestas));
+                    $this->assertTrue($visible->invoke($controlador, $campos['identificacion_fisica'], $respuestas));
+                    $this->assertSame($identificacion === 'INE', $visible->invoke($controlador, $campos['ine'], $respuestas));
+                    $this->assertSame($identificacion === 'Pasaporte', $visible->invoke($controlador, $campos['pasaporte'], $respuestas));
+                    $this->assertSame($extranjero, $visible->invoke($controlador, $campos['situacion_migratoria'], $respuestas));
+                    $this->assertTrue($requerido->invoke($controlador, $campos['situacion_migratoria'], $respuestas));
+                }
+            }
+        }
+    }
+
+    public function test_correccion_se_aplica_solo_al_borrador_y_queda_auditada(): void
+    {
+        Schema::create('solicitudes', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('formulario_version_id');
+        });
+        Schema::create('auditorias', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('actor_accesos_id');
+            $table->string('actor_nombre_snapshot');
+            $table->string('actor_departamento_snapshot')->nullable();
+            $table->string('accion');
+            $table->string('entidad');
+            $table->string('entidad_id')->nullable();
+            $table->json('datos_anteriores')->nullable();
+            $table->json('datos_nuevos')->nullable();
+            $table->string('ip')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        $this->seed(LicenciaUnicaConstruccionSeeder::class);
+        $formulario = Formulario::where('nombre', 'Licencia Única de Construcción')->firstOrFail();
+        $version = $formulario->versiones()->firstOrFail();
+        $campos = $version->secciones()->with('campos')->get()->flatMap->campos->keyBy('clave');
+        $campos['soy_extranjero']->update(['requerido' => true]);
+        $condicionId = (string) str()->uuid();
+        DB::table('campo_condiciones')->insert([
+            'id' => $condicionId, 'campo_origen_id' => $campos['soy_extranjero']->id,
+            'campo_destino_id' => $campos['ine']->id, 'operador' => 'IS_NOT_EMPTY',
+            'accion' => 'HIDE', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $url = route('formulario.versiones.corregir-identificacion', [$formulario, $version]);
+        $this->withSession(['accesos' => ['id' => '1', 'nombre' => 'Administrador', 'roles' => ['colaborador']]])
+            ->post($url)->assertForbidden();
+        $this->withSession(['accesos' => ['id' => '1', 'nombre' => 'Administrador', 'roles' => ['superuser']]])
+            ->post($url)->assertRedirect(route('formulario.edit', $formulario));
+        $this->assertDatabaseHas('formulario_campos', ['id' => $campos['soy_extranjero']->id, 'requerido' => false]);
+        $this->assertDatabaseMissing('campo_condiciones', ['id' => $condicionId]);
+        $this->assertDatabaseHas('auditorias', ['accion' => 'FORMULARIO_IDENTIFICACION_CORREGIDA', 'entidad_id' => $version->id]);
+        $version->update(['formulario_estado_id' => DB::table('formulario_estados')->where('clave', 'PUBLICADO')->value('id')]);
+        $this->post($url)->assertSessionHasErrors('version');
     }
 }
