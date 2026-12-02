@@ -2,6 +2,7 @@ import './bootstrap';
 import './accessibility';
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
+import './categorias-tramites';
 
 document.querySelectorAll('[data-password-toggle]').forEach((boton) => {
     const campo = document.getElementById(boton.getAttribute('aria-controls'));

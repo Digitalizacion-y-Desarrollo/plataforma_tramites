@@ -36,6 +36,8 @@ class Tramite extends Model
         'descarga_expira_dias',
         'activo',
         'tramite_estado_id',
+        'categoria_tramite_id',
+        'orden_categoria',
     ];
 
     protected function casts(): array
@@ -76,6 +78,11 @@ class Tramite extends Model
     public function estado(): BelongsTo
     {
         return $this->belongsTo(TramiteEstado::class, 'tramite_estado_id');
+    }
+
+    public function categoria(): BelongsTo
+    {
+        return $this->belongsTo(CategoriaTramite::class, 'categoria_tramite_id');
     }
 
     public function formulariosVersiones(): BelongsToMany

@@ -59,7 +59,7 @@ class PublicoController extends Controller
             'modalidad.*' => ['string', 'max:20'],
             'dependencia' => ['nullable', 'string', 'max:100'],
         ]);
-        $tramites = $this->tramitesPublicados()->map(function ($tramite) {
+        $tramites = $this->tramitesPublicados()->load('categoria')->map(function ($tramite) {
             return (object) [
                 'tramite' => $tramite,
                 'modalidad' => $this->modalidadEtiqueta($tramite),
@@ -83,6 +83,7 @@ class PublicoController extends Controller
 
                 return str_contains(mb_strtolower($tramite->nombre, 'UTF-8'), $termino)
                     || str_contains(mb_strtolower((string) $tramite->descripcion, 'UTF-8'), $termino)
+                    || ($tramite->categoria?->activa && str_contains(mb_strtolower($tramite->categoria->nombre, 'UTF-8'), $termino))
                     || str_contains(mb_strtolower($carta->dependencia_nombre, 'UTF-8'), $termino);
             });
         }
@@ -107,6 +108,19 @@ class PublicoController extends Controller
             ->map(fn ($cartas) => [
                 'nombre' => $cartas->first()->dependencia_nombre,
                 'tramites' => $cartas->pluck('tramite')->values(),
+                'categorias' => $cartas->pluck('tramite')
+                    ->groupBy(fn ($tramite) => $tramite->categoria?->activa ? $tramite->categoria->id : 'otros')
+                    ->map(function ($tramites) {
+                        $categoria = $tramites->first()->categoria;
+                        $categoria = $categoria?->activa ? $categoria : null;
+
+                        return [
+                            'nombre' => $categoria?->nombre ?? 'Otros trámites',
+                            'descripcion' => $categoria?->descripcion,
+                            'orden' => $categoria?->orden ?? PHP_INT_MAX,
+                            'tramites' => $tramites->sortBy([['orden_categoria', 'asc'], ['nombre', 'asc']])->values(),
+                        ];
+                    })->sortBy([['orden', 'asc'], ['nombre', 'asc']])->values(),
             ])
             ->sortBy('nombre')
             ->values();

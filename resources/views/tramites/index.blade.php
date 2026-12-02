@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+    <div class="mx-auto mb-4 max-w-[1440px]"><a href="{{ route('categorias-tramites.index') }}" class="inline-flex rounded-lg border border-neza-line bg-white px-4 py-2 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neza-wine">Administrar categorías de trámites</a></div>
     <div class="mx-auto max-w-[1440px] space-y-5">
         <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
