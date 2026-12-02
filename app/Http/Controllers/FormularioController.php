@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class FormularioController extends Controller
 {
@@ -386,6 +387,46 @@ class FormularioController extends Controller
             ->with('success', 'Se creó la versión '.$nuevaVersion->numero_version.' en borrador. Ajusta el contenido y publícala cuando esté lista.');
     }
 
+    public function corregirIdentificacion(Request $request, Formulario $formulario, FormularioVersion $version)
+    {
+        abort_unless($version->formulario_id === $formulario->id, 404);
+        $version->load('estado');
+        if ($version->estado?->clave !== 'BORRADOR' || $version->solicitudes()->exists()) {
+            return back()->withErrors(['version' => 'La corrección solo puede aplicarse a un borrador sin solicitudes.']);
+        }
+
+        $claves = ['LIC_UNICA_CONSTRUCCION', 'LIC_USO_SUELO', 'CONST_MUN_IDENTIFICACION_USO_PREDIO'];
+        abort_unless($formulario->versiones()->whereHas('tramites', fn ($query) => $query->whereIn('tramites.clave', $claves))->exists(), 404);
+
+        $campos = $version->secciones()->with('campos.condicionesDestino')->get()
+            ->flatMap->campos->whereIn('clave', ['soy_extranjero', 'identificacion_fisica', 'ine', 'pasaporte'])
+            ->groupBy('clave');
+        foreach (['soy_extranjero', 'identificacion_fisica', 'ine', 'pasaporte'] as $clave) {
+            if (($campos[$clave] ?? collect())->count() !== 1) {
+                return back()->withErrors(['version' => 'No se encontró una configuración única de identificación. Revisa el borrador antes de continuar.']);
+            }
+        }
+
+        DB::transaction(function () use ($request, $version, $campos): void {
+            $versionBloqueada = FormularioVersion::query()->whereKey($version->id)->lockForUpdate()->with('estado')->firstOrFail();
+            if ($versionBloqueada->estado?->clave !== 'BORRADOR' || $versionBloqueada->solicitudes()->exists()) {
+                throw ValidationException::withMessages(['version' => 'La versión ya no es un borrador editable.']);
+            }
+            $extranjero = $campos['soy_extranjero']->first();
+            $anteriores = ['soy_extranjero_requerido' => $extranjero->requerido, 'condiciones_eliminadas' => []];
+            $extranjero->update(['requerido' => false]);
+            foreach (['identificacion_fisica', 'ine', 'pasaporte'] as $clave) {
+                foreach ($campos[$clave]->first()->condicionesDestino->where('campo_origen_id', $extranjero->id)->where('accion', 'HIDE')->where('operador', 'IS_NOT_EMPTY') as $condicion) {
+                    $anteriores['condiciones_eliminadas'][] = $condicion->only(['id', 'campo_destino_id', 'campo_origen_id', 'operador', 'accion', 'valor_comparacion', 'grupo']);
+                    $condicion->delete();
+                }
+            }
+            Auditoria::registrar($request, 'FORMULARIO_IDENTIFICACION_CORREGIDA', 'FORMULARIO_VERSION', $version->id, $anteriores, ['soy_extranjero_requerido' => false]);
+        });
+
+        return redirect()->route('formulario.edit', $formulario)->with('success', 'Se corrigió la identificación en el borrador. Revísalo y publica la versión para aplicar los cambios.');
+    }
+
     /**
      * Publica una versión en borrador y conserva las versiones anteriores como históricas.
      */
@@ -744,7 +785,11 @@ class FormularioController extends Controller
             ->orderByDesc('numero_version')
             ->get();
 
-        return view('formularios.edit', compact('formulario', 'version', 'departamentos', 'historialVersiones'));
+        $admiteCorreccionIdentificacion = $formulario->versiones()->whereHas('tramites', fn ($query) => $query->whereIn('tramites.clave', [
+            'LIC_UNICA_CONSTRUCCION', 'LIC_USO_SUELO', 'CONST_MUN_IDENTIFICACION_USO_PREDIO',
+        ]))->exists();
+
+        return view('formularios.edit', compact('formulario', 'version', 'departamentos', 'historialVersiones', 'admiteCorreccionIdentificacion'));
     }
 
     public function storeSeccion(Request $request, Formulario $formulario)
@@ -1230,6 +1275,15 @@ class FormularioController extends Controller
                         'activo' => $opcionOrigen->activo,
                     ]);
                 }
+            }
+        }
+
+        foreach ($campos as $campoDestino) {
+            $configuracion = $campoDestino->configuracion;
+            $origenId = data_get($configuracion, 'domicilio_origen_id');
+            if ($origenId && isset($campos[$origenId])) {
+                $configuracion['domicilio_origen_id'] = $campos[$origenId]->id;
+                $campoDestino->update(['configuracion' => $configuracion]);
             }
         }
 

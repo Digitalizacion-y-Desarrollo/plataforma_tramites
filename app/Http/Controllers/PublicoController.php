@@ -60,7 +60,11 @@ class PublicoController extends Controller
             'modalidad.*' => ['string', 'max:20'],
             'dependencia' => ['nullable', 'string', 'max:100'],
         ]);
-        $tramites = $this->tramitesPublicados()->map(function ($tramite) {
+        $tramites = $this->tramitesPublicados();
+        if ($tramites->isNotEmpty()) {
+            $tramites->load('categoria');
+        }
+        $tramites = $tramites->map(function ($tramite) {
             return (object) [
                 'tramite' => $tramite,
                 'modalidad' => $this->modalidadEtiqueta($tramite),
@@ -84,6 +88,7 @@ class PublicoController extends Controller
 
                 return str_contains(mb_strtolower($tramite->nombre, 'UTF-8'), $termino)
                     || str_contains(mb_strtolower((string) $tramite->descripcion, 'UTF-8'), $termino)
+                    || ($tramite->categoria?->activa && str_contains(mb_strtolower($tramite->categoria->nombre, 'UTF-8'), $termino))
                     || str_contains(mb_strtolower($carta->dependencia_nombre, 'UTF-8'), $termino);
             });
         }
@@ -108,6 +113,19 @@ class PublicoController extends Controller
             ->map(fn ($cartas) => [
                 'nombre' => $cartas->first()->dependencia_nombre,
                 'tramites' => $cartas->pluck('tramite')->values(),
+                'categorias' => $cartas->pluck('tramite')
+                    ->groupBy(fn ($tramite) => $tramite->categoria?->activa ? $tramite->categoria->id : 'otros')
+                    ->map(function ($tramites) {
+                        $categoria = $tramites->first()->categoria;
+                        $categoria = $categoria?->activa ? $categoria : null;
+
+                        return [
+                            'nombre' => $categoria?->nombre ?? 'Otros trámites',
+                            'descripcion' => $categoria?->descripcion,
+                            'orden' => $categoria?->orden ?? PHP_INT_MAX,
+                            'tramites' => $tramites->sortBy([['orden_categoria', 'asc'], ['nombre', 'asc']])->values(),
+                        ];
+                    })->sortBy([['orden', 'asc'], ['nombre', 'asc']])->values(),
             ])
             ->sortBy('nombre')
             ->values();
@@ -479,6 +497,33 @@ class PublicoController extends Controller
         }
         $errores = [];
         foreach ($campos as $campo) {
+            if ($campo->tipo === 'DEPENDIENTES') {
+                $dependientes = $respuestas[$campo->id] ?? [];
+                if (! is_array($dependientes) || count($dependientes) < 1 || count($dependientes) > 10) {
+                    $errores['respuestas.'.$campo->id] = 'Agrega de uno a diez dependientes.';
+                    continue;
+                }
+                foreach ($dependientes as $indice => $dependiente) {
+                    $tipo = $dependiente['tipo'] ?? null;
+                    $validacion = validator($dependiente, [
+                        'nombres' => ['required', 'string', 'max:100'], 'apellido_paterno' => ['required', 'string', 'max:100'],
+                        'apellido_materno' => ['nullable', 'string', 'max:100'], 'fecha_nacimiento' => ['required', 'date', 'before_or_equal:today'],
+                        'tipo' => ['required', 'in:CONYUGE,MENOR,MAYOR'],
+                        'testigo_1_nombre' => [$tipo === 'MAYOR' ? 'required' : 'nullable', 'string', 'max:200'],
+                        'testigo_2_nombre' => [$tipo === 'MAYOR' ? 'required' : 'nullable', 'string', 'max:200'],
+                    ]);
+                    $documentos = ['acta_nacimiento', 'identificacion', 'comprobante_domicilio'];
+                    if ($tipo === 'CONYUGE') $documentos[] = 'acta_matrimonio';
+                    if ($tipo === 'MENOR') $documentos = array_merge($documentos, ['documentacion_padre', 'documentacion_madre', 'documentacion_testigo']);
+                    if ($tipo === 'MAYOR') $documentos = array_merge($documentos, ['credencial_testigo_1', 'comprobante_testigo_1', 'credencial_testigo_2', 'comprobante_testigo_2']);
+                    foreach ($documentos as $documento) {
+                        $archivo = data_get($request->file('respuestas.'.$campo->id, []), $indice.'.'.$documento);
+                        if (! $archivo || ! $archivo->isValid() || ! in_array($archivo->getClientOriginalExtension(), ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'], true) || $archivo->getSize() > 10485760) $validacion->errors()->add('documentos', 'Documentos incompletos.');
+                    }
+                    if ($validacion->fails()) { $errores['respuestas.'.$campo->id] = 'Revisa los datos y documentos del dependiente '.($indice + 1).'.'; break; }
+                }
+                continue;
+            }
             $requerido = $this->esVisible($campo, $respuestas) && $this->esRequerido($campo, $respuestas);
             $reglas = [$requerido ? 'required' : 'nullable'];
             $valor = $campo->tipo === 'FILE' ? $request->file('respuestas.'.$campo->id) : ($respuestas[$campo->id] ?? null);
@@ -591,6 +636,9 @@ class PublicoController extends Controller
             DB::table('solicitudes')->insert(['id' => $id, 'expediente_id' => $expedienteId, 'folio' => $folio, 'tramite_id' => $tramite->id, 'departamento_accesos_id_snapshot' => $tramite->departamento_accesos_id, 'departamento_nombre_snapshot' => $tramite->departamento_nombre_snapshot, 'formulario_version_id' => $formularioVersion->id, 'solicitud_estado_id' => $estadoId, 'curp_consulta' => $datosExpediente['curp_consulta'], 'rfc' => $datosExpediente['rfc'], 'email_contacto' => $datosExpediente['email_contacto'], 'telefono_contacto' => $datosExpediente['telefono_contacto'], 'nombre_solicitante_snapshot' => $nombreSnapshot, 'nombres_solicitante' => $datosExpediente['nombres_solicitante'], 'apellido_paterno_solicitante' => $datosExpediente['apellido_paterno_solicitante'], 'apellido_materno_solicitante' => $datosExpediente['apellido_materno_solicitante'], 'tipo_persona' => $datosExpediente['tipo_persona'], 'razon_social' => $datosExpediente['razon_social'], 'calle' => $datosExpediente['calle'], 'numero_exterior' => $datosExpediente['numero_exterior'], 'colonia' => $datosExpediente['colonia'], 'codigo_postal' => $datosExpediente['codigo_postal'], 'municipio_id' => $datosExpediente['municipio_id'], 'regimen_fiscal_externo_id' => $datosExpediente['regimen_fiscal_externo_id'], 'flujo_pago' => $tramite->flujo_pago ?? 'SIN_PAGO', 'importe_pago' => $tramite->flujo_pago === 'SIN_PAGO' ? null : $tramite->costo_pago, 'pago_vigencia_dias' => $tramite->flujo_pago === 'SIN_PAGO' ? null : $tramite->pago_vigencia_dias, 'fecha_envio' => now(), 'aviso_privacidad_aceptado_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
             foreach ($campos as $campo) {
                 $valor = $respuestas[$campo->id] ?? null;
+                if ($campo->tipo === 'DEPENDIENTES') {
+                    $valor = $this->guardarDependientes($id, $valor, $request->file('respuestas.'.$campo->id, []));
+                }
                 if ($campo->tipo === 'FILE' && request()->hasFile('respuestas.'.$campo->id)) {
                     $archivo = request()->file('respuestas.'.$campo->id);
                     $valor = ['nombre_original' => $archivo->getClientOriginalName(), 'storage_key' => $archivo->store('solicitudes/'.$id, 'local'), 'mime_type' => $archivo->getMimeType(), 'tamano_bytes' => $archivo->getSize()];
@@ -640,6 +688,15 @@ class PublicoController extends Controller
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function guardarDependientes(string $solicitudId, array $dependientes, array $archivos): array
+    {
+        return collect($dependientes)->values()->map(function (array $dependiente, int $indice) use ($solicitudId, $archivos): array {
+            $registro = collect($dependiente)->only(['nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'tipo', 'testigo_1_nombre', 'testigo_2_nombre'])->all();
+            $registro['documentos'] = collect($archivos[$indice] ?? [])->filter()->map(fn ($archivo) => ['nombre_original' => $archivo->getClientOriginalName(), 'storage_key' => $archivo->store('solicitudes/'.$solicitudId.'/dependientes/'.($indice + 1), 'local'), 'mime_type' => $archivo->getMimeType(), 'tamano_bytes' => $archivo->getSize(), 'hash_archivo' => hash_file('sha256', $archivo->getRealPath())])->all();
+            return $registro;
+        })->all();
     }
 
     public function solicitarToken(Request $request)

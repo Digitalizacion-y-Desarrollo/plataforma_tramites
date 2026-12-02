@@ -164,12 +164,20 @@
                                     </div>
                                     <span class="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-neza-muted ring-1 ring-neza-line">{{ $grupo['tramites']->count() }} {{ $grupo['tramites']->count() === 1 ? 'trámite' : 'trámites' }}</span>
                                 </div>
-                                <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                    @foreach ($grupo['tramites'] as $tramite)
+                                @foreach ($grupo['categorias'] as $categoria)
+                                <div class="mt-5 rounded-2xl border border-neza-line bg-white p-4 shadow-sm sm:p-5">
+                                    <div class="flex items-start gap-3">
+                                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neza-wine-soft text-neza-wine">
+                                            <svg class="size-6" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5A2.25 2.25 0 015.25 5.25h4.19c.6 0 1.17.24 1.59.66l1.06 1.06c.42.42.99.66 1.59.66h5.07A2.25 2.25 0 0121 9.88v7.87A2.25 2.25 0 0118.75 20H5.25A2.25 2.25 0 013 17.75V7.5z" /></svg>
+                                        </span>
+                                        <div><h3 class="text-lg font-bold text-neza-ink">{{ $categoria['nombre'] }}</h3>@if ($categoria['descripcion'])<p class="mt-1 text-sm text-neza-muted">{{ $categoria['descripcion'] }}</p>@endif</div>
+                                    </div>
+                                    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                                    @foreach ($categoria['tramites'] as $tramite)
                                         @php($modalidadEtiqueta = collect($tramite->modalidades ?? [])->unique()->values()->count() > 1 ? 'Mixto' : (collect($tramite->modalidades ?? [])->first() === 'EN_LINEA' ? 'En línea' : 'Presencial'))
                                         @include('partials.publico.tramite-card', ['tramite' => [
                                             'nombre' => $tramite->nombre,
-                                            'categoria' => 'Trámite municipal',
+                                            'categoria' => $categoria['nombre'],
                                             'descripcion' => $tramite->descripcion ?: 'Consulta la información de este trámite.',
                                             'dependencia' => $grupo['nombre'],
                                             'modalidad' => $modalidadEtiqueta,
@@ -178,7 +186,9 @@
                                             'url' => route('portal.tramites.detalle', $tramite),
                                         ]])
                                     @endforeach
+                                    </div>
                                 </div>
+                                @endforeach
                             </section>
                         @endforeach
                     </div>

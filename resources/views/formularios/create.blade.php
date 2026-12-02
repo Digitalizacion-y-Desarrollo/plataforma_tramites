@@ -68,7 +68,7 @@
             <section class="rounded-xl border border-neza-wine-soft bg-neza-wine-soft p-5">
                 <div class="flex gap-3">
                     <svg class="mt-0.5 size-5 shrink-0 text-neza-wine" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 9.75h1.5v1.5h-1.5v-1.5Zm0 3h1.5v3h-1.5v-3Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75a8.25 8.25 0 1 0 0 16.5 8.25 8.25 0 0 0 0-16.5Z" /></svg>
-                    <div><h2 class="font-semibold text-neza-ink">Se creará como borrador</h2><p class="mt-1 text-sm text-neza-muted">Al guardar se genera la versión 1 con estado Borrador, ligada al trámite y departamento seleccionados. Podrás configurarla antes de publicarla.</p></div>
+                    <div><h2 class="font-semibold text-neza-ink">Se creará como borrador</h2><p class="mt-1 text-sm text-neza-muted">Al guardar se genera la versión 1 con estado Borrador. Podrás configurarla y, al publicarla, asignarla a un trámite del mismo departamento.</p></div>
                 </div>
             </section>
 

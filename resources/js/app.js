@@ -2,6 +2,7 @@ import './bootstrap';
 import './accessibility';
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
+import './categorias-tramites';
 
 const overlayCarga = document.querySelector('[data-global-loading]');
 const tituloCarga = overlayCarga?.querySelector('[data-global-loading-title]');
@@ -1224,6 +1225,7 @@ document.querySelectorAll('[data-mapa-ubicacion]').forEach((contenedor) => {
         mensaje.textContent = 'Ubicación obtenida del domicilio. Puedes ajustar el marcador.';
     });
 });
+    if (!vista.matches('form')) {
     const obtenerValor = (campoId) => {
         const controles = [...vista.querySelectorAll(`[data-campo-control="${campoId}"]`)];
         const control = controles[0];
@@ -1297,6 +1299,7 @@ document.querySelectorAll('[data-mapa-ubicacion]').forEach((contenedor) => {
     });
 
     aplicarCondiciones();
+    }
 });
 
 document.querySelectorAll('[data-reenviar-en]').forEach((boton) => {

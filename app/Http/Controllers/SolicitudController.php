@@ -379,7 +379,34 @@ class SolicitudController extends Controller
             })
             ->filter(fn ($archivo) => $archivo->nombre_original !== 'Archivo sin nombre');
 
-        $documentos = $documentos->concat($archivosDeRespuestas);
+        $archivosDependientes = DB::table('solicitud_respuestas as respuesta')
+            ->join('formulario_campos as campo', 'campo.id', '=', 'respuesta.campo_id')
+            ->where('respuesta.solicitud_id', $solicitud->id)
+            ->where('campo.tipo', 'DEPENDIENTES')
+            ->get(['campo.id as campo_id', 'respuesta.valor'])
+            ->flatMap(function ($respuesta) {
+                return collect(json_decode($respuesta->valor, true) ?: [])->values()->flatMap(function (array $dependiente, int $indice) use ($respuesta) {
+                    $nombre = collect([$dependiente['nombres'] ?? null, $dependiente['apellido_paterno'] ?? null, $dependiente['apellido_materno'] ?? null])->filter()->join(' ');
+
+                    return collect($dependiente['documentos'] ?? [])->map(function (array $archivo, string $clave) use ($respuesta, $indice, $nombre) {
+                        return (object) [
+                            'id' => $respuesta->campo_id,
+                            'campo_id' => $respuesta->campo_id,
+                            'dependiente_indice' => $indice,
+                            'documento_clave' => $clave,
+                            'requisito_nombre' => 'Dependiente '.($indice + 1).($nombre ? ' · '.$nombre : '').' · '.str_replace('_', ' ', $clave),
+                            'nombre_original' => $archivo['nombre_original'] ?? 'Archivo sin nombre',
+                            'tamano_bytes' => $archivo['tamano_bytes'] ?? 0,
+                            'observaciones' => null,
+                            'estado_nombre' => 'Enviado',
+                            'origen' => 'DEPENDIENTE',
+                        ];
+                    });
+                });
+            })
+            ->filter(fn ($archivo) => $archivo->nombre_original !== 'Archivo sin nombre');
+
+        $documentos = $documentos->concat($archivosDeRespuestas)->concat($archivosDependientes);
         $archivosCorregibles = $archivosDeRespuestas->values();
 
         $comentarios = DB::table('solicitud_observaciones')
@@ -1697,6 +1724,32 @@ class SolicitudController extends Controller
         return Storage::disk('local')->response($metadata['storage_key'], $metadata['nombre_original'], [
             'Content-Disposition' => 'inline; filename="'.$metadata['nombre_original'].'"',
         ]);
+    }
+
+    public function descargarDocumentoDependiente(Solicitud $solicitud, string $campo, int $indice, string $documento): StreamedResponse
+    {
+        $metadata = $this->metadataDocumentoDependiente($solicitud, $campo, $indice, $documento);
+
+        return Storage::disk('local')->download($metadata['storage_key'], $metadata['nombre_original']);
+    }
+
+    public function previsualizarDocumentoDependiente(Solicitud $solicitud, string $campo, int $indice, string $documento): StreamedResponse
+    {
+        $metadata = $this->metadataDocumentoDependiente($solicitud, $campo, $indice, $documento);
+
+        return Storage::disk('local')->response($metadata['storage_key'], $metadata['nombre_original'], [
+            'Content-Disposition' => 'inline; filename="'.$metadata['nombre_original'].'"',
+        ]);
+    }
+
+    private function metadataDocumentoDependiente(Solicitud $solicitud, string $campo, int $indice, string $documento): array
+    {
+        abort_if($indice < 0 || ! preg_match('/^[a-z0-9_]+$/', $documento), 404);
+        $registro = DB::table('solicitud_respuestas')->where('solicitud_id', $solicitud->id)->where('campo_id', $campo)->value('valor');
+        $metadata = data_get(json_decode($registro ?: '', true) ?: [], $indice.'.documentos.'.$documento);
+        abort_unless(is_array($metadata) && isset($metadata['storage_key'], $metadata['nombre_original']) && Storage::disk('local')->exists($metadata['storage_key']), 404);
+
+        return $metadata;
     }
 
     private function formatearValor(mixed $valor, ?string $tipoCampo = null, $opciones = null): string

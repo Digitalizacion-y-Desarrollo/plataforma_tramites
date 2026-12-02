@@ -103,7 +103,9 @@
                                     <label for="campo-{{ $campo->id }}" class="block text-base font-semibold text-neza-ink">{{ $campo->etiqueta }} @if($campo->requerido)<span class="text-rose-700">*</span>@endif</label>
                                     @if (in_array($campo->tipo, ['RADIO', 'CHECKBOX'], true)) @error('respuestas.'.$campo->id)<p class="mt-2 text-sm text-rose-700">{{ $message }}</p>@enderror @endif
                                     @if (data_get($campo->configuracion, 'texto_legal'))<p class="mt-2 text-sm leading-relaxed text-neza-muted">{{ data_get($campo->configuracion, 'texto_legal') }}</p>@endif
-                                    @if (in_array($campo->tipo, ['TEXTAREA'], true))
+                                    @if ($campo->tipo === 'DEPENDIENTES')
+                                        @include('partials.publico.campo-dependientes', ['campo' => $campo])
+                                    @elseif (in_array($campo->tipo, ['TEXTAREA'], true))
                                         <textarea id="campo-{{ $campo->id }}" data-campo-control="{{ $campo->id }}" name="respuestas[{{ $campo->id }}]" rows="4" @required($campo->requerido) @error('respuestas.'.$campo->id) aria-invalid="true" @enderror class="mt-2 w-full rounded-lg border border-neza-line px-4 py-3 text-base shadow-sm @error('respuestas.'.$campo->id) border-rose-600 @enderror">{{ old('respuestas.'.$campo->id) }}</textarea>
                                     @elseif ($campo->tipo === 'DOMICILIO')
                                         <div class="mt-3 rounded-xl border border-neza-line bg-neza-canvas p-4" data-domicilio data-indice-url="{{ request()->getBaseUrl() }}/data/capa.json" data-coordenadas-url="{{ request()->getBaseUrl() }}/data/coordenadas.json">
@@ -413,6 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     const evaluate = (value, condition) => { const actual = String(value ?? '').trim().toLocaleLowerCase(); const expected = String(condition.valor ?? '').trim().toLocaleLowerCase(); return ({ EQUALS: actual === expected, NOT_EQUALS: actual !== expected, CONTAINS: actual.includes(expected), GREATER_THAN: Number(actual) > Number(expected), LESS_THAN: Number(actual) < Number(expected), IS_EMPTY: actual === '', IS_NOT_EMPTY: actual !== '' }[condition.operador] ?? false); };
     const refresh = () => form.querySelectorAll('[data-campo-destino]').forEach(function (container) {
+        if (container.querySelector('[data-dependientes]')) return;
         const conditions = JSON.parse(container.dataset.condiciones);
         const matches = (action) => conditions.filter((condition) => condition.accion === action).map((condition) => evaluate(valueOf(condition.origen), condition));
         const show = matches('SHOW'); const hide = matches('HIDE'); const require = matches('REQUIRE'); const optional = matches('OPTIONAL');
@@ -428,6 +431,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     form.addEventListener('change', refresh); form.addEventListener('input', refresh); refresh();
+    form.querySelectorAll('[data-dependientes]').forEach((contenedor) => {
+        const lista = contenedor.querySelector('[data-dependientes-lista]'), plantilla = contenedor.querySelector('template'), valores = JSON.parse(contenedor.dataset.valores || '[]'); let indice = 0;
+        const actualizar = (tarjeta) => { const tipo = tarjeta.querySelector('[data-dependiente-tipo]').value; tarjeta.querySelectorAll('[data-tipo]').forEach((bloque) => { const visible = bloque.dataset.tipo === tipo; bloque.hidden = !visible; bloque.querySelectorAll('[data-condicional]').forEach((input) => { input.disabled = !visible; input.required = visible; }); }); };
+        const titulos = () => lista.querySelectorAll('[data-dependiente]').forEach((tarjeta, posicion, todos) => { tarjeta.querySelector('[data-dependiente-titulo]').textContent = 'Dependiente ' + (posicion + 1); tarjeta.querySelector('[data-dependiente-eliminar]').hidden = todos.length === 1; });
+        const agregar = (datos = {}) => { if (lista.children.length >= 10) return; const fragmento = document.createRange().createContextualFragment(plantilla.innerHTML.replaceAll('__I__', indice++)), tarjeta = fragmento.querySelector('[data-dependiente]'); tarjeta.querySelectorAll('[name]').forEach((input) => { const clave = input.name.match(/\[([^\]]+)\]$/)?.[1]; if (clave && input.type !== 'file' && datos[clave] !== undefined) input.value = datos[clave]; }); tarjeta.querySelector('[data-dependiente-tipo]').addEventListener('change', () => actualizar(tarjeta)); tarjeta.querySelector('[data-dependiente-eliminar]').addEventListener('click', () => { tarjeta.remove(); titulos(); }); lista.append(tarjeta); actualizar(tarjeta); titulos(); };
+        contenedor.querySelector('[data-dependiente-agregar]').addEventListener('click', () => agregar()); (valores.length ? valores : [{}]).forEach(agregar);
+    });
     const secciones = [...form.querySelectorAll('[data-formulario-seccion]')];
     const privacidad = form.querySelector('[data-formulario-privacidad]');
     const anterior = form.querySelector('[data-seccion-anterior]');

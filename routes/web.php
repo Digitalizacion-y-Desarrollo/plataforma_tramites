@@ -6,6 +6,7 @@ use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\AreaOperativaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CanalAyudaController;
+use App\Http\Controllers\CategoriaTramiteController;
 use App\Http\Controllers\ConfiguracionGeneralController;
 use App\Http\Controllers\CorreccionDocumentoController;
 use App\Http\Controllers\DocumentoEstadosController;
@@ -76,6 +77,8 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
             Route::get('/{solicitud}/documentos/{documento}/previsualizar', [SolicitudController::class, 'previsualizarDocumento'])->name('documentos.previsualizar');
             Route::get('/{solicitud}/archivos/{campo}', [SolicitudController::class, 'descargarArchivoRespuesta'])->name('archivos.descargar');
             Route::get('/{solicitud}/archivos/{campo}/previsualizar', [SolicitudController::class, 'previsualizarArchivoRespuesta'])->name('archivos.previsualizar');
+            Route::get('/{solicitud}/dependientes/{campo}/{indice}/{documento}/previsualizar', [SolicitudController::class, 'previsualizarDocumentoDependiente'])->name('dependientes.documentos.previsualizar');
+            Route::get('/{solicitud}/dependientes/{campo}/{indice}/{documento}', [SolicitudController::class, 'descargarDocumentoDependiente'])->name('dependientes.documentos.descargar');
         });
     });
     Route::prefix('solicitudes/{solicitud}')->middleware(['accesos.role:superadmin,superuser', 'accesos.solicitud-area'])->group(function () {
@@ -130,6 +133,7 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
             Route::delete('condiciones/{condicion}', 'destroyCondicion')->name('formulario.condiciones.destroy');
             Route::post('versiones', 'storeVersion')->name('formulario.versiones.store');
             Route::post('versiones/{version}/publicar', 'publicarVersion')->name('formulario.versiones.publicar');
+            Route::post('versiones/{version}/corregir-identificacion', 'corregirIdentificacion')->name('formulario.versiones.corregir-identificacion');
             Route::post('versiones/{version}/archivar', 'archivarVersion')->name('formulario.versiones.archivar');
             Route::post('grupos-campos', 'storeGrupoCampos')->name('formulario.grupos-campos.store');
             Route::delete('grupos-campos/{grupo}/campos/{campo}', 'destroyCampoGrupo')->name('formulario.grupos-campos.campos.destroy');
@@ -137,6 +141,11 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         });
         Route::get('catalogo-tramites/tesoreria', [TramiteController::class, 'tramitesTesoreria'])->name('catalogo-tramites.tesoreria');
         Route::resource('catalogo-tramites', TramiteController::class);
+        Route::resource('categorias-tramites', CategoriaTramiteController::class)->except(['show', 'destroy'])->parameters(['categorias-tramites' => 'categoria']);
+        Route::get('categorias-tramites/{categoria}/tramites', [CategoriaTramiteController::class, 'editTramites'])->name('categorias-tramites.tramites.edit');
+        Route::put('categorias-tramites/{categoria}/tramites', [CategoriaTramiteController::class, 'updateTramites'])->name('categorias-tramites.tramites.update');
+        Route::get('agrupacion-tramites/{tramite}', [CategoriaTramiteController::class, 'editAsignacion'])->name('categorias-tramites.asignacion.edit');
+        Route::put('agrupacion-tramites/{tramite}', [CategoriaTramiteController::class, 'updateAsignacion'])->name('categorias-tramites.asignacion.update');
         Route::get('catalogo-servicios', [TramiteController::class, 'servicios'])->name('catalogo-servicios.index');
         Route::patch('catalogo-tramites/{catalogo_tramite}/estado', [TramiteController::class, 'cambiarEstado'])->name('catalogo-tramites.estado');
         Route::post('catalogo-tramites/{catalogo_tramite}/publicar', [TramiteController::class, 'publicar'])->name('catalogo-tramites.publicar');

@@ -81,7 +81,7 @@ class TramiteController extends Controller
             ->pluck('id');
 
         $formularios = FormularioVersion::query()
-            ->whereHas('estado', fn ($query) => $query->whereIn('clave', ['BORRADOR', 'PUBLICADO']))
+            ->whereHas('estado', fn ($query) => $query->where('clave', 'PUBLICADO'))
             ->whereHas('formulario', fn ($query) => $query->whereNull('deleted_at'))
             ->with('formulario:id,nombre,departamento_accesos_id,departamento_nombre_snapshot')
             ->get()
@@ -271,16 +271,16 @@ class TramiteController extends Controller
             return back()->withErrors(['estado' => 'Solo los trámites en borrador pueden publicarse.']);
         }
 
-        $formularioEnBorrador = DB::table('tramite_formulario as vinculo')
+        $formularioNoPublicado = DB::table('tramite_formulario as vinculo')
             ->join('formulario_versiones as version', 'version.id', '=', 'vinculo.formulario_version_id')
             ->join('formulario_estados as estado', 'estado.id', '=', 'version.formulario_estado_id')
             ->where('vinculo.tramite_id', $catalogo_tramite->id)
             ->where('vinculo.activo', true)
-            ->where('estado.clave', 'BORRADOR')
+            ->where('estado.clave', '!=', 'PUBLICADO')
             ->exists();
 
-        if ($formularioEnBorrador) {
-            return back()->withErrors(['estado' => 'El formulario activo todavía está en borrador. Publica primero la versión del formulario.']);
+        if ($formularioNoPublicado) {
+            return back()->withErrors(['estado' => 'El formulario activo no está publicado. Publica primero una versión del formulario.']);
         }
 
         $anterior = $catalogo_tramite->tramite_estado_id;
@@ -425,9 +425,9 @@ class TramiteController extends Controller
 
         $version = FormularioVersion::query()->with(['formulario', 'estado'])->lockForUpdate()->find($versionId);
 
-        if (! $version || $version->estado?->clave === 'ARCHIVADO') {
+        if (! $version || $version->estado?->clave !== 'PUBLICADO') {
             throw ValidationException::withMessages([
-                'formulario_version_id' => 'La versión del formulario ya no está disponible. Selecciona otra.',
+                'formulario_version_id' => 'Solo puedes asignar versiones publicadas del formulario.',
             ]);
         }
 
@@ -438,12 +438,6 @@ class TramiteController extends Controller
         }
 
         $tramite->loadMissing('estado');
-
-        if ($tramite->estado?->clave === 'PUBLICADO' && $version->estado?->clave !== 'PUBLICADO') {
-            throw ValidationException::withMessages([
-                'formulario_version_id' => 'Un trámite publicado solo puede usar una versión publicada del formulario. Publica primero la nueva versión.',
-            ]);
-        }
 
         if (DB::table('tramite_formulario')->where('formulario_version_id', $version->id)->where('activo', true)->where('tramite_id', '!=', $tramite->id)->exists()) {
             throw ValidationException::withMessages([
