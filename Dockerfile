@@ -1,30 +1,6 @@
-FROM composer:2 AS vendor
+FROM composer:2 AS composer-bin
 
-WORKDIR /var/www
-
-COPY composer.json composer.lock ./
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --no-progress \
-    --prefer-dist \
-    --optimize-autoloader \
-    --no-scripts
-
-
-FROM node:22-bookworm-slim AS assets
-
-WORKDIR /var/www
-
-COPY package.json package-lock.json ./
-RUN npm ci
-
-COPY --from=vendor /var/www/vendor ./vendor
-COPY . ./
-RUN npm run build
-
-
-FROM php:8.3-fpm-bookworm AS app
+FROM php:8.3-fpm-bookworm AS php-base
 
 WORKDIR /var/www
 
@@ -51,6 +27,35 @@ RUN apt-get update \
         libpng16-16 \
         libzip4 \
     && rm -rf /var/lib/apt/lists/*
+
+
+FROM php-base AS vendor
+
+COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-progress \
+    --prefer-dist \
+    --optimize-autoloader \
+    --no-scripts \
+    && composer check-platform-reqs --no-dev
+
+
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /var/www
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY --from=vendor /var/www/vendor ./vendor
+COPY . ./
+RUN npm run build
+
+
+FROM php-base AS app
 
 COPY docker/php/php.ini-production /usr/local/etc/php/conf.d/99-production.ini
 COPY --from=vendor /var/www/vendor ./vendor
