@@ -12,6 +12,7 @@ use App\Http\Controllers\ConfiguracionGeneralController;
 use App\Http\Controllers\CorreccionDocumentoController;
 use App\Http\Controllers\DocumentoEstadosController;
 use App\Http\Controllers\EstadoSolicitudesController;
+use App\Http\Controllers\EncuestaController;
 use App\Http\Controllers\FormularioController;
 use App\Http\Controllers\FormularioEstadosController;
 use App\Http\Controllers\NotificacionEstadosController;
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicoController::class, 'index'])->name('portal.publico');
 Route::get('/aviso-privacidad', [PublicoController::class, 'avisoPrivacidad'])->name('portal.aviso-privacidad');
+Route::get('/encuestas/gracias', [EncuestaController::class, 'gracias'])->name('encuestas.gracias');
+Route::get('/encuestas/{token}', [EncuestaController::class, 'show'])->middleware('throttle:30,1')->name('encuestas.show');
+Route::post('/encuestas/{token}', [EncuestaController::class, 'store'])->middleware('throttle:10,1')->name('encuestas.store');
 Route::get('/admin/login', [AccesosSesionController::class, 'create'])->name('accesos.login');
 Route::post('/admin/login', [AccesosSesionController::class, 'store'])->name('accesos.login.store');
 Route::get('/admin/cerrar-sesion', [AccesosSesionController::class, 'confirmarCierre'])->name('accesos.logout.confirm');

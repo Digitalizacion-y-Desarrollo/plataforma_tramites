@@ -457,6 +457,20 @@ const bloquearFormulario = (formulario) => {
     });
 };
 
+document.querySelectorAll('[data-encuesta-form]').forEach((formulario) => {
+    const problema = formulario.querySelector('#problema');
+    const tipo = formulario.querySelector('#tipo_problema');
+    const bloqueProblema = formulario.querySelector('[data-encuesta-problema]');
+    const bloqueOtro = formulario.querySelector('[data-encuesta-otro]');
+    const actualizar = () => {
+        bloqueProblema.hidden = problema.value !== 'SI';
+        bloqueOtro.hidden = problema.value !== 'SI' || tipo.value !== 'OTRO';
+    };
+    problema.addEventListener('change', actualizar);
+    tipo.addEventListener('change', actualizar);
+    actualizar();
+});
+
 document.querySelectorAll('form[method="POST"]').forEach((formulario) => {
     formulario.addEventListener('submit', async (evento) => {
         if (formulario.dataset.submitting === 'true') {
