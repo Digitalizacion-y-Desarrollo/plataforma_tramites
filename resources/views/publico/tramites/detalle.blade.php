@@ -2,6 +2,13 @@
 
 @section('title', $tramite?->nombre ?? 'Trámite no disponible')
 
+@php
+    $direccionMapa = $tramite?->direccion;
+    $mostrarMapa = $direccionMapa && is_numeric($direccionMapa->latitud) && is_numeric($direccionMapa->longitud)
+        && (float) $direccionMapa->latitud >= -90 && (float) $direccionMapa->latitud <= 90
+        && (float) $direccionMapa->longitud >= -180 && (float) $direccionMapa->longitud <= 180;
+@endphp
+
 @section('content')
     @if (! $tramite)
         <section class="bg-neza-canvas px-4 py-20"><div class="mx-auto max-w-xl rounded-2xl border border-neza-line bg-white p-8 text-center"><h1 class="text-2xl font-bold">Trámite no disponible</h1><p class="mt-3 text-sm text-neza-muted">La información del trámite todavía no está disponible.</p></div></section>
@@ -35,10 +42,48 @@
                     @if ($proceso->isNotEmpty())<article class="rounded-2xl border border-neza-line bg-white p-6"><h2 class="text-2xl font-bold">Proceso</h2><ol class="mt-4 space-y-4">@foreach ($proceso as $paso)<li class="flex gap-3 text-sm"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-neza-wine text-xs font-bold text-white">{{ $loop->iteration }}</span>{{ $paso }}</li>@endforeach</ol></article>@endif
                     @if ($preguntasFrecuentes->isNotEmpty())<article class="rounded-2xl border border-neza-line bg-white p-6"><h2 class="text-2xl font-bold">Preguntas frecuentes</h2><div class="mt-4 space-y-2">@foreach ($preguntasFrecuentes as $pregunta)<details class="rounded-xl border border-neza-line px-4 py-3"><summary class="cursor-pointer text-sm font-bold">{{ data_get($pregunta, 'pregunta') }}</summary><p class="mt-3 border-t border-neza-line pt-3 text-sm text-neza-muted">{{ data_get($pregunta, 'respuesta') }}</p></details>@endforeach</div></article>@endif
                 </div>
-                @if ($modalidades->isNotEmpty() || $formularioVersion)
-                    <aside class="h-fit rounded-2xl border border-neza-line bg-white p-5">
-                        @if ($modalidades->isNotEmpty())<h2 class="text-lg font-bold">Modalidad</h2><p class="mt-2 text-sm text-neza-muted">{{ $modalidades->join(' y ') }}</p>@endif
-                        @if ($formularioVersion)<a href="{{ route('portal.tramites.iniciar', $tramite) }}" @class(['flex h-12 items-center justify-center rounded-xl bg-neza-wine text-sm font-bold text-white hover:bg-[#4c0f26]', 'mt-5' => $modalidades->isNotEmpty()])>Iniciar trámite</a>@endif
+                @if ($modalidades->isNotEmpty() || $formularioVersion || $tramite->direccion)
+                    <aside class="space-y-5">
+                        @if ($modalidades->isNotEmpty() || $formularioVersion)
+                            <section class="rounded-2xl border border-neza-line bg-white p-5">
+                                @if ($modalidades->isNotEmpty())<h2 class="text-lg font-bold">Modalidad</h2><p class="mt-2 text-sm text-neza-muted">{{ $modalidades->join(' y ') }}</p>@endif
+                                @if ($formularioVersion)<a href="{{ route('portal.tramites.iniciar', $tramite) }}" @class(['flex h-12 items-center justify-center rounded-xl bg-neza-wine text-sm font-bold text-white hover:bg-[#4c0f26]', 'mt-5' => $modalidades->isNotEmpty()])>Iniciar trámite</a>@endif
+                            </section>
+                        @endif
+                        @if ($tramite->direccion)
+                            @php
+                                $direccion = $tramite->direccion;
+                                $calleNumero = collect([$direccion->domicilio, $direccion->numero])->filter(fn ($valor) => filled($valor))->join(' ');
+                                $domicilioCompleto = collect([$calleNumero, filled($direccion->colonia) ? 'Col. '.$direccion->colonia : null, filled($direccion->cp) ? 'C.P. '.$direccion->cp : null])->filter(fn ($valor) => filled($valor))->join(', ');
+                            @endphp
+                            <section class="rounded-2xl border border-neza-line bg-white p-5" aria-labelledby="horarios-lugares-atencion">
+                                <h2 id="horarios-lugares-atencion" class="text-lg font-bold text-neza-wine">Horarios y lugares de atención</h2>
+                                <p class="mt-2 text-sm text-neza-muted">Confirma que la oficina atienda tu trámite antes de acudir.</p>
+                                <div class="mt-4 border-l-2 border-amber-600 bg-amber-50 p-4 text-sm leading-relaxed text-neza-ink">
+                                    <h3 class="font-bold text-neza-wine">{{ $direccion->nombre_oficina ?: 'Oficina de atención' }}</h3>
+                                    <dl class="mt-3 divide-y divide-neza-line">
+                                        @if (filled($domicilioCompleto))<div class="py-2"><dt class="inline font-bold">Dirección:</dt> <dd class="inline break-words">{{ $domicilioCompleto }}</dd></div>@endif
+                                        @if (filled($direccion->dias_atencion))<div class="py-2"><dt class="inline font-bold">Días de atención:</dt> <dd class="inline">{{ $direccion->dias_atencion }}</dd></div>@endif
+                                        @if (filled($direccion->horario_atencion))<div class="py-2"><dt class="inline font-bold">Horario:</dt> <dd class="inline">{{ $direccion->horario_atencion }}</dd></div>@endif
+                                    </dl>
+                                    @if (filled($direccion->titular) || filled($direccion->telefono) || filled($direccion->correo_electronico))
+                                        <h4 class="mt-3 font-bold text-neza-wine">Datos de contacto</h4>
+                                        <dl class="mt-1 space-y-1">
+                                            @if (filled($direccion->titular))<div><dt class="inline font-bold">Responsable:</dt> <dd class="inline break-words">{{ $direccion->titular }}</dd></div>@endif
+                                            @if (filled($direccion->telefono))<div><dt class="inline font-bold">Teléfono:</dt> <dd class="inline break-words">{{ $direccion->telefono }}</dd></div>@endif
+                                            @if (filled($direccion->correo_electronico))<div><dt class="inline font-bold">Correo electrónico:</dt> <dd class="inline break-words">{{ $direccion->correo_electronico }}</dd></div>@endif
+                                        </dl>
+                                    @endif
+                                </div>
+                            </section>
+                            @if ($mostrarMapa)
+                                <section class="rounded-2xl border border-neza-line bg-white p-5" aria-labelledby="ubicacion-oficina">
+                                    <h2 id="ubicacion-oficina" class="text-lg font-bold text-neza-ink">Ubicación de la oficina</h2>
+                                    <iframe src="https://maps.google.com/maps?q={{ $direccion->latitud }},{{ $direccion->longitud }}&amp;z=16&amp;output=embed" title="Mapa de ubicación de {{ $direccion->nombre_oficina ?: 'la oficina de atención' }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" class="mt-4 h-64 w-full rounded-lg border border-neza-line"></iframe>
+                                    <a href="https://www.google.com/maps/search/?api=1&amp;query={{ $direccion->latitud }},{{ $direccion->longitud }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold text-neza-wine underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neza-wine">Ver ubicación en Google Maps <span class="sr-only">(abre en una pestaña nueva)</span></a>
+                                </section>
+                            @endif
+                        @endif
                     </aside>
                 @endif
             </div>

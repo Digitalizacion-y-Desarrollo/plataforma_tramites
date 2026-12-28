@@ -16,6 +16,7 @@ class Tramite extends Model
         'id_tramite_tesoreria',
         'nombre',
         'descripcion',
+        'direccion_id',
         'departamento_accesos_id',
         'departamento_nombre_snapshot',
         'doc_a_obtener',
@@ -23,7 +24,7 @@ class Tramite extends Model
         'sujeto_inspeccion',
         'criterios_resolucion',
         'unidad_administrativa_responsable',
-        'fund_juridico',
+        'fundamento_juridico',
         'duracion',
         'costo',
         'costo_pago',
@@ -81,6 +82,11 @@ class Tramite extends Model
     public function estado(): BelongsTo
     {
         return $this->belongsTo(TramiteEstado::class, 'tramite_estado_id');
+    }
+
+    public function direccion(): BelongsTo
+    {
+        return $this->belongsTo(Direccion::class);
     }
 
     public function categoria(): BelongsTo

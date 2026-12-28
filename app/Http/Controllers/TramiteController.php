@@ -6,6 +6,7 @@ use App\Integrations\AccesosClient;
 use App\Integrations\TesoreriaClient;
 use App\Models\AreaOperativa;
 use App\Models\Auditoria;
+use App\Models\Direccion;
 use App\Models\FormularioVersion;
 use App\Models\Tramite;
 use App\Models\TramiteEstado;
@@ -89,7 +90,9 @@ class TramiteController extends Controller
                 || ! DB::table('tramite_formulario')->where('formulario_version_id', $version->id)->where('activo', true)->exists())
             ->values();
 
-        return view('tramites.index', compact('tramites', 'totalTramites', 'tramitesActivos', 'tramitesInactivos', 'tramitesPublicados', 'tramitesBorrador', 'tramitesArchivados', 'departamentos', 'formularios', 'tipoCatalogo'));
+        $direcciones = Direccion::query()->orderBy('nombre_oficina')->get();
+
+        return view('tramites.index', compact('tramites', 'totalTramites', 'tramitesActivos', 'tramitesInactivos', 'tramitesPublicados', 'tramitesBorrador', 'tramitesArchivados', 'departamentos', 'formularios', 'tipoCatalogo', 'direcciones'));
     }
 
     public function servicios(AccesosClient $accesos)
@@ -126,6 +129,7 @@ class TramiteController extends Controller
             'nombre' => ['required', 'string', 'max:200'],
             'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
+            'direccion_id' => ['nullable', 'uuid', 'exists:direcciones,id'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
@@ -157,6 +161,7 @@ class TramiteController extends Controller
         DB::transaction(function () use ($datos, $request, $departamento): void {
             $tramite = Tramite::create([
                 'clave' => $this->generarClave(), 'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
+                'direccion_id' => $datos['direccion_id'] ?? null,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
                 'tramite_estado_id' => $this->estadoId('BORRADOR'),
@@ -196,6 +201,7 @@ class TramiteController extends Controller
             'nombre' => ['required', 'string', 'max:200'],
             'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
+            'direccion_id' => ['nullable', 'uuid', 'exists:direcciones,id'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
@@ -228,6 +234,7 @@ class TramiteController extends Controller
             $anteriores = $this->datosAuditoria($catalogo_tramite);
             $catalogo_tramite->update([
                 'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
+                'direccion_id' => array_key_exists('direccion_id', $datos) ? $datos['direccion_id'] : $catalogo_tramite->direccion_id,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
             ]);
@@ -314,7 +321,7 @@ class TramiteController extends Controller
             'pago_vigencia_dias', 'tiempo_estimado', 'modalidades', 'requisitos', 'proceso',
             'preguntas_frecuentes', 'descarga_expira_dias',
             'doc_a_obtener', 'vigencia_doc', 'sujeto_inspeccion', 'criterios_resolucion', 'unidad_administrativa_responsable',
-            'fund_juridico',
+            'fundamento_juridico', 'direccion_id',
         ]);
     }
 
@@ -360,7 +367,7 @@ class TramiteController extends Controller
             'sujeto_inspeccion' => ['nullable', 'string', 'max:5000'],
             'criterios_resolucion' => ['nullable', 'string', 'max:5000'],
             'unidad_administrativa_responsable' => ['nullable', 'string', 'max:5000'],
-            'fund_juridico' => ['nullable', 'string', 'max:5000'],
+            'fundamento_juridico' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

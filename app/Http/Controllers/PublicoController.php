@@ -145,6 +145,7 @@ class PublicoController extends Controller
     {
         abort_unless($this->esTramitePublicado($tramite), 404);
 
+        $tramite->load('direccion');
         $formularioVersion = $this->formularioActivo($tramite);
 
         return view('publico.tramites.detalle', compact('tramite', 'formularioVersion'));

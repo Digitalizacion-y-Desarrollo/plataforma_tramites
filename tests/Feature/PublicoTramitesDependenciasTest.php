@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CategoriaTramite;
+use App\Models\Direccion;
 use App\Models\Tramite;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -91,6 +92,82 @@ class PublicoTramitesDependenciasTest extends TestCase
         $this->withSession(['accesos' => ['id' => '1', 'roles' => ['colaborador']]])
             ->get(route('categorias-tramites.index'))
             ->assertForbidden();
+    }
+
+    public function test_detalle_muestra_direccion_asignada_y_oculta_campos_vacios(): void
+    {
+        $this->crearEsquemaDetalle();
+        $direccion = Direccion::create([
+            'nombre_oficina' => 'Jefatura de Ingresos',
+            'domicilio' => 'Av. Chimalhuacán', 'numero' => 'S/N', 'colonia' => 'Aurora', 'cp' => '57000',
+            'dias_atencion' => 'Lunes a viernes', 'horario_atencion' => '09:00 a 16:00',
+            'titular' => 'Ana López', 'telefono' => '55 5716 9070', 'correo_electronico' => null,
+        ]);
+        $tramite = Tramite::where('nombre', 'Constancia de terminación de obra')->firstOrFail();
+        $tramite->update(['direccion_id' => $direccion->id]);
+
+        $this->get(route('portal.tramites.detalle', $tramite))
+            ->assertOk()
+            ->assertSeeInOrder(['Modalidad', 'Horarios y lugares de atención', 'Jefatura de Ingresos', 'Av. Chimalhuacán S/N', 'Lunes a viernes', '09:00 a 16:00', 'Ana López', '55 5716 9070'])
+            ->assertSee('Col. Aurora, C.P. 57000')
+            ->assertDontSee('Correo electrónico:')
+            ->assertDontSee('maps.google.com/maps');
+
+        $otro = Tramite::where('nombre', 'Constancia de suspensión de obra')->firstOrFail();
+        $this->get(route('portal.tramites.detalle', $otro))
+            ->assertOk()
+            ->assertDontSee('Horarios y lugares de atención')
+            ->assertDontSee('Jefatura de Ingresos');
+    }
+
+    public function test_detalle_muestra_mapa_solo_con_coordenadas_completas_y_validas(): void
+    {
+        $this->crearEsquemaDetalle();
+        $direccion = Direccion::create(['nombre_oficina' => 'Oficina central', 'latitud' => '19.40000001', 'longitud' => '-99.01234567']);
+        $tramite = Tramite::where('nombre', 'Constancia de terminación de obra')->firstOrFail();
+        $tramite->update(['direccion_id' => $direccion->id]);
+
+        $this->get(route('portal.tramites.detalle', $tramite))
+            ->assertOk()
+            ->assertSeeInOrder(['Horarios y lugares de atención', 'Ubicación de la oficina'])
+            ->assertSee('https://maps.google.com/maps?q=19.40000001,-99.01234567&amp;z=16&amp;output=embed', false)
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=19.40000001,-99.01234567', false)
+            ->assertSee('Ver ubicación en Google Maps');
+
+        $direccion->update(['longitud' => null]);
+        $this->get(route('portal.tramites.detalle', $tramite))->assertOk()->assertDontSee('maps.google.com/maps');
+        $direccion->update(['latitud' => 0, 'longitud' => 0]);
+        $this->get(route('portal.tramites.detalle', $tramite))->assertOk()->assertSee('maps.google.com/maps');
+        $direccion->update(['latitud' => 95, 'longitud' => 0]);
+        $this->get(route('portal.tramites.detalle', $tramite))->assertOk()->assertDontSee('maps.google.com/maps');
+    }
+
+    private function crearEsquemaDetalle(): void
+    {
+        (require database_path('migrations/2026_12_28_182021_create_direcciones_table.php'))->up();
+        (require database_path('migrations/2026_12_28_182022_add_numero_to_direcciones_table.php'))->up();
+        (require database_path('migrations/2026_12_28_182023_make_direcciones_fields_nullable.php'))->up();
+        (require database_path('migrations/2026_12_28_182026_add_coordenadas_to_direcciones_table.php'))->up();
+        Schema::table('tramites', function (Blueprint $table): void {
+            $table->uuid('direccion_id')->nullable();
+        });
+        Schema::create('formularios', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->softDeletes();
+        });
+        Schema::create('formulario_versiones', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('formulario_id');
+            $table->integer('numero_version');
+        });
+        Schema::create('tramite_formulario', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->unsignedBigInteger('tramite_id');
+            $table->uuid('formulario_version_id');
+            $table->boolean('activo');
+            $table->timestamp('fecha_inicio_vigencia')->nullable();
+            $table->timestamp('fecha_fin_vigencia')->nullable();
+        });
     }
 
     public function test_superuser_puede_crear_categoria_y_asignar_tramite(): void

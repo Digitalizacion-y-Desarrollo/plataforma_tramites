@@ -1,6 +1,8 @@
 import './bootstrap';
 import './accessibility';
 import Swal from 'sweetalert2';
+import './catalogo-direcciones';
+import './tramite-direccion-atencion';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import './categorias-tramites';
 
@@ -540,6 +542,9 @@ document.querySelectorAll('[data-modal-open]').forEach((boton) => {
             descripcion.value = boton.dataset.tramiteDescripcion;
             modal.querySelector('#editar-departamento').value = boton.dataset.tramiteDepartamento || '';
             modal.querySelector('#editar-formulario').value = boton.dataset.tramiteFormulario || '';
+            const direccion = modal.querySelector('[data-direccion-select]');
+            direccion.value = boton.dataset.tramiteDireccion || '';
+            direccion.dispatchEvent(new Event('change', { bubbles: true }));
             actualizarFormulariosDeTramite(formulario);
             activo.checked = boton.dataset.tramiteActivo === '1';
 

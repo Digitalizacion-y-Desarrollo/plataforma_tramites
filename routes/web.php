@@ -4,12 +4,13 @@ use App\Http\Controllers\AccesosSesionController;
 use App\Http\Controllers\ActaNacimientoOcrController;
 use App\Http\Controllers\ApiKeyController;
 use App\Http\Controllers\AreaOperativaController;
-use App\Http\Controllers\AvisoImportanteController;
 use App\Http\Controllers\AuditoriaController;
+use App\Http\Controllers\AvisoImportanteController;
 use App\Http\Controllers\CanalAyudaController;
 use App\Http\Controllers\CategoriaTramiteController;
 use App\Http\Controllers\ConfiguracionGeneralController;
 use App\Http\Controllers\CorreccionDocumentoController;
+use App\Http\Controllers\DireccionController;
 use App\Http\Controllers\DocumentoEstadosController;
 use App\Http\Controllers\EstadoSolicitudesController;
 use App\Http\Controllers\FormularioController;
@@ -110,6 +111,11 @@ Route::prefix('admin')->middleware('accesos.auth')->group(function () {
         Route::put('configuracion/avisos-importantes', [AvisoImportanteController::class, 'update'])->name('avisos-importantes.update');
     });
     Route::middleware('accesos.role:superuser')->group(function () {
+        Route::get('catalogo-direcciones/importar', [DireccionController::class, 'createImportacion'])->name('catalogo-direcciones.importar.create');
+        Route::post('catalogo-direcciones/importar', [DireccionController::class, 'importar'])->block(30, 10)->name('catalogo-direcciones.importar.store');
+        Route::post('catalogo-direcciones/importar/guardar', [DireccionController::class, 'guardarImportacion'])->block(30, 10)->name('catalogo-direcciones.importar.guardar');
+        Route::get('catalogo-direcciones/plantilla', [DireccionController::class, 'plantilla'])->name('catalogo-direcciones.plantilla');
+        Route::resource('catalogo-direcciones', DireccionController::class)->except('show')->parameters(['catalogo-direcciones' => 'direccion']);
         Route::prefix('dependencias/{dependencia}')
             ->name('dependencias.')
             ->whereIn('dependencia', ['desarrollo-urbano', 'secretaria-del-ayuntamiento'])
