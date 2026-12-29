@@ -21,7 +21,7 @@
                     @error('buscar') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="por_pagina" class="block text-sm font-semibold text-neza-ink">Por p?gina</label>
+                    <label for="por_pagina" class="block text-sm font-semibold text-neza-ink">Por página</label>
                     <select id="por_pagina" name="por_pagina" class="mt-1 rounded-lg border border-neza-line px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-neza-wine">
                         @foreach ([10, 20, 50] as $cantidad)
                             <option value="{{ $cantidad }}" @selected((int) request('por_pagina', 20) === $cantidad)>{{ $cantidad }}</option>
@@ -43,7 +43,7 @@
                                     <a class="font-semibold text-neza-wine hover:underline focus-visible:outline-2 focus-visible:outline-neza-wine" href="{{ route('catalogo-direcciones.index', array_merge(request()->only('buscar', 'por_pagina'), ['orden' => $columna, 'direccion' => $orden === $columna && $direccion === 'asc' ? 'desc' : 'asc'])) }}">{{ $etiqueta }} <span class="sr-only">Ordenar por {{ $etiqueta }}</span>@if ($orden === $columna) <span class="text-xs">({{ $direccion === 'asc' ? 'ascendente' : 'descendente' }})</span>@endif</a>
                                 </th>
                             @endforeach
-                            <th scope="col" class="px-5 py-3">Atenci?n</th>
+                            <th scope="col" class="px-5 py-3">Atención</th>
                             <th scope="col" class="px-5 py-3">Contacto</th>
                             <th scope="col" class="px-5 py-3">Acciones</th>
                         </tr>
@@ -59,14 +59,14 @@
                                 <td class="px-5 py-4">{{ $registro->telefono }} <span class="block break-all">{{ $registro->correo_electronico }}</span></td>
                                 <td class="px-5 py-4"><div class="flex items-center gap-2">
                                     <a href="{{ route('catalogo-direcciones.edit', $registro) }}" class="rounded-lg border border-neza-line px-3 py-2 font-semibold text-neza-wine hover:bg-neza-wine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neza-wine">Editar</a>
-                                    <form action="{{ route('catalogo-direcciones.destroy', $registro) }}" method="POST" data-confirm-delete data-confirm-title="?Eliminar direcci?n?" data-confirm-text="La oficina se eliminar? del cat?logo." data-confirm-button="S?, eliminar">
+                                    <form action="{{ route('catalogo-direcciones.destroy', $registro) }}" method="POST" data-confirm-delete data-confirm-title="¿Eliminar dirección?" data-confirm-text="La oficina se eliminará del catálogo." data-confirm-button="Sí, eliminar">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700">Eliminar</button>
                                     </form>
                                 </div></td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-10 text-center"><p class="font-semibold text-neza-ink">{{ $busqueda !== '' ? 'No se encontraron direcciones' : 'A?n no hay direcciones' }}</p><p class="mt-1 text-neza-muted">{{ $busqueda !== '' ? 'Prueba con otra b?squeda.' : 'Agrega una oficina para comenzar.' }}</p></td></tr>
+                            <tr><td colspan="7" class="p-10 text-center"><p class="font-semibold text-neza-ink">{{ $busqueda !== '' ? 'No se encontraron direcciones' : 'Aún no hay direcciones' }}</p><p class="mt-1 text-neza-muted">{{ $busqueda !== '' ? 'Prueba con otra búsqueda.' : 'Agrega una oficina para comenzar.' }}</p></td></tr>
                         @endforelse
                     </tbody>
                 </table>

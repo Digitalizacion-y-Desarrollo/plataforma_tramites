@@ -112,6 +112,23 @@ class TramiteDireccionTest extends TestCase
         $this->assertDatabaseHas('tramites', ['id' => $tramite->id, 'fundamento_juridico' => 'Fundamento actualizado']);
     }
 
+    public function test_contenidos_extensos_se_guardan_al_crear_y_actualizar(): void
+    {
+        $contenido = trim(str_repeat('Texto largo ', 500));
+        $datos = $this->datos([
+            'requisitos' => [['titulo' => $contenido, 'requisitos' => [$contenido]]],
+            'proceso' => [$contenido],
+            'preguntas_frecuentes' => [['pregunta' => $contenido, 'respuesta' => $contenido]],
+            'fundamento_juridico' => $contenido,
+        ]);
+        $this->post(route('catalogo-tramites.store'), $datos)->assertSessionHasNoErrors()->assertRedirect(route('catalogo-tramites.index'));
+        $tramite = DB::table('tramites')->first();
+        $this->assertSame($contenido, json_decode($tramite->requisitos, true)[0]['requisitos'][0]);
+        $this->assertSame($contenido, json_decode($tramite->preguntas_frecuentes, true)[0]['respuesta']);
+        $this->put(route('catalogo-tramites.update', $tramite->id), $datos)->assertSessionHasNoErrors()->assertRedirect(route('catalogo-tramites.index'));
+        $this->assertSame($contenido, json_decode(DB::table('tramites')->first()->proceso, true)[0]);
+    }
+
     public function test_selector_presenta_detalles_y_recupera_seleccion_tras_error(): void
     {
         $direccion = Direccion::create(['nombre_oficina' => 'Oficina "Centro"', 'titular' => 'Ana']);

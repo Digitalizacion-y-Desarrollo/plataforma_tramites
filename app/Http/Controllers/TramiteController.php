@@ -143,14 +143,14 @@ class TramiteController extends Controller
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
             'descarga_expira_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'requisitos' => ['nullable', 'array'],
-            'requisitos.*.titulo' => ['required', 'string', 'max:200'],
+            'requisitos.*.titulo' => ['required', 'string'],
             'requisitos.*.requisitos' => ['required', 'array', 'min:1'],
-            'requisitos.*.requisitos.*' => ['required', 'string', 'max:500'],
+            'requisitos.*.requisitos.*' => ['required', 'string'],
             'proceso' => ['nullable', 'array'],
-            'proceso.*' => ['string', 'max:500'],
+            'proceso.*' => ['string'],
             'preguntas_frecuentes' => ['nullable', 'array'],
-            'preguntas_frecuentes.*.pregunta' => ['required_with:preguntas_frecuentes', 'string', 'max:500'],
-            'preguntas_frecuentes.*.respuesta' => ['required_with:preguntas_frecuentes', 'string', 'max:2000'],
+            'preguntas_frecuentes.*.pregunta' => ['required_with:preguntas_frecuentes', 'string'],
+            'preguntas_frecuentes.*.respuesta' => ['required_with:preguntas_frecuentes', 'string'],
             'activo' => ['nullable', 'boolean'],
             ...$this->reglasDetalleAdministrativo(),
         ]);
@@ -219,14 +219,14 @@ class TramiteController extends Controller
             'modalidad' => ['nullable', 'string', 'in:EN_LINEA,PRESENCIAL,MIXTO'],
             'descarga_expira_dias' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'requisitos' => ['nullable', 'array'],
-            'requisitos.*.titulo' => ['required', 'string', 'max:200'],
+            'requisitos.*.titulo' => ['required', 'string'],
             'requisitos.*.requisitos' => ['required', 'array', 'min:1'],
-            'requisitos.*.requisitos.*' => ['required', 'string', 'max:500'],
+            'requisitos.*.requisitos.*' => ['required', 'string'],
             'proceso' => ['nullable', 'array'],
-            'proceso.*' => ['string', 'max:500'],
+            'proceso.*' => ['string'],
             'preguntas_frecuentes' => ['nullable', 'array'],
-            'preguntas_frecuentes.*.pregunta' => ['required_with:preguntas_frecuentes', 'string', 'max:500'],
-            'preguntas_frecuentes.*.respuesta' => ['required_with:preguntas_frecuentes', 'string', 'max:2000'],
+            'preguntas_frecuentes.*.pregunta' => ['required_with:preguntas_frecuentes', 'string'],
+            'preguntas_frecuentes.*.respuesta' => ['required_with:preguntas_frecuentes', 'string'],
             'activo' => ['nullable', 'boolean'],
             ...$this->reglasDetalleAdministrativo(),
         ]);
@@ -373,12 +373,12 @@ class TramiteController extends Controller
     private function reglasDetalleAdministrativo(): array
     {
         return [
-            'doc_a_obtener' => ['nullable', 'string', 'max:5000'],
-            'vigencia_doc' => ['nullable', 'string', 'max:5000'],
-            'sujeto_inspeccion' => ['nullable', 'string', 'max:5000'],
-            'criterios_resolucion' => ['nullable', 'string', 'max:5000'],
-            'unidad_administrativa_responsable' => ['nullable', 'string', 'max:5000'],
-            'fundamento_juridico' => ['nullable', 'string', 'max:5000'],
+            'doc_a_obtener' => ['nullable', 'string'],
+            'vigencia_doc' => ['nullable', 'string'],
+            'sujeto_inspeccion' => ['nullable', 'string'],
+            'criterios_resolucion' => ['nullable', 'string'],
+            'unidad_administrativa_responsable' => ['nullable', 'string'],
+            'fundamento_juridico' => ['nullable', 'string'],
         ];
     }
 
