@@ -40,6 +40,7 @@ class TramiteDireccionTest extends TestCase
             $table->timestamps();
         });
         (require database_path('migrations/2026_12_28_182024_add_direccion_id_to_tramites_table.php'))->up();
+        (require database_path('migrations/2026_12_28_182027_create_direccion_tramite_table.php'))->up();
         Schema::create('tramite_estados', function (Blueprint $table): void {
             $table->id();
             $table->string('clave');
@@ -116,13 +117,33 @@ class TramiteDireccionTest extends TestCase
         $direccion = Direccion::create(['nombre_oficina' => 'Oficina "Centro"', 'titular' => 'Ana']);
         $sesion = $this->app['session']->driver();
         $sesion->start();
-        $sesion->put('_old_input', ['_modal' => 'crear', 'direccion_id' => $direccion->id]);
+        $sesion->put('_old_input', ['_modal' => 'crear', 'direcciones_ids' => [$direccion->id]]);
         $this->app['request']->setLaravelSession($sesion);
         $this->view('tramites.partials.direccion-atencion', ['modo' => 'crear', 'direcciones' => collect([$direccion]), 'errors' => new ViewErrorBag])
             ->assertSee('Oficina &quot;Centro&quot;', false)
-            ->assertSee('data-direccion-campo="titular"', false)
-            ->assertSee('disabled', false)
-            ->assertSee('selected', false);
+            ->assertSee('direcciones_ids[]', false)
+            ->assertSee('checked', false);
+    }
+
+    public function test_asigna_varias_oficinas_y_permite_quitarlas(): void
+    {
+        $primera = Direccion::create(['nombre_oficina' => 'Primera']);
+        $segunda = Direccion::create(['nombre_oficina' => 'Segunda']);
+        $this->post(route('catalogo-tramites.store'), $this->datos(['direcciones_ids' => [$primera->id, $segunda->id]]))->assertRedirect();
+        $tramite = DB::table('tramites')->first();
+        $this->assertDatabaseCount('direccion_tramite', 2);
+        $this->put(route('catalogo-tramites.update', $tramite->id), $this->datos(['direcciones_enviadas' => 1, 'direcciones_ids' => [$segunda->id]]))->assertRedirect();
+        $this->assertDatabaseMissing('direccion_tramite', ['tramite_id' => $tramite->id, 'direccion_id' => $primera->id]);
+        $this->assertDatabaseHas('direccion_tramite', ['tramite_id' => $tramite->id, 'direccion_id' => $segunda->id]);
+    }
+
+    public function test_migracion_conserva_la_oficina_asignada_previamente(): void
+    {
+        Schema::drop('direccion_tramite');
+        $direccion = Direccion::create(['nombre_oficina' => 'Existente']);
+        $id = DB::table('tramites')->insertGetId(['clave' => 'ANTES', 'nombre' => 'Anterior', 'departamento_accesos_id' => '1', 'departamento_nombre_snapshot' => 'Desarrollo Urbano', 'flujo_pago' => 'SIN_PAGO', 'origen_ficha_pago' => 'SISTEMA_EXTERNO', 'direccion_id' => $direccion->id]);
+        (require database_path('migrations/2026_12_28_182027_create_direccion_tramite_table.php'))->up();
+        $this->assertDatabaseHas('direccion_tramite', ['tramite_id' => $id, 'direccion_id' => $direccion->id]);
     }
 
     private function datos(array $cambios = []): array

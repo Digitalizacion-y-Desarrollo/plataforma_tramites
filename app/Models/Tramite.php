@@ -89,6 +89,11 @@ class Tramite extends Model
         return $this->belongsTo(Direccion::class);
     }
 
+    public function direcciones(): BelongsToMany
+    {
+        return $this->belongsToMany(Direccion::class, 'direccion_tramite', 'tramite_id', 'direccion_id')->orderBy('nombre_oficina');
+    }
+
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(CategoriaTramite::class, 'categoria_tramite_id');

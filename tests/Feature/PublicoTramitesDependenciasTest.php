@@ -105,6 +105,7 @@ class PublicoTramitesDependenciasTest extends TestCase
         ]);
         $tramite = Tramite::where('nombre', 'Constancia de terminación de obra')->firstOrFail();
         $tramite->update(['direccion_id' => $direccion->id]);
+        $tramite->direcciones()->attach($direccion->id);
 
         $this->get(route('portal.tramites.detalle', $tramite))
             ->assertOk()
@@ -124,16 +125,22 @@ class PublicoTramitesDependenciasTest extends TestCase
     {
         $this->crearEsquemaDetalle();
         $direccion = Direccion::create(['nombre_oficina' => 'Oficina central', 'latitud' => '19.40000001', 'longitud' => '-99.01234567']);
+        $segunda = Direccion::create(['nombre_oficina' => 'Oficina norte', 'latitud' => '19.50000000', 'longitud' => '-99.10000000']);
         $tramite = Tramite::where('nombre', 'Constancia de terminación de obra')->firstOrFail();
         $tramite->update(['direccion_id' => $direccion->id]);
+        $tramite->direcciones()->attach($direccion->id);
+        $tramite->direcciones()->attach($segunda->id);
 
         $this->get(route('portal.tramites.detalle', $tramite))
             ->assertOk()
             ->assertSeeInOrder(['Horarios y lugares de atención', 'Ubicación de la oficina'])
             ->assertSee('https://maps.google.com/maps?q=19.40000001,-99.01234567&amp;z=16&amp;output=embed', false)
             ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=19.40000001,-99.01234567', false)
+            ->assertSee('Oficina norte')
+            ->assertSee('maps.google.com/maps?q=19.5,-99.1', false)
             ->assertSee('Ver ubicación en Google Maps');
 
+        $tramite->direcciones()->detach($segunda->id);
         $direccion->update(['longitud' => null]);
         $this->get(route('portal.tramites.detalle', $tramite))->assertOk()->assertDontSee('maps.google.com/maps');
         $direccion->update(['latitud' => 0, 'longitud' => 0]);
@@ -151,6 +158,7 @@ class PublicoTramitesDependenciasTest extends TestCase
         Schema::table('tramites', function (Blueprint $table): void {
             $table->uuid('direccion_id')->nullable();
         });
+        (require database_path('migrations/2026_12_28_182027_create_direccion_tramite_table.php'))->up();
         Schema::create('formularios', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->softDeletes();

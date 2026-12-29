@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Direccion extends Model
 {
@@ -17,8 +17,8 @@ class Direccion extends Model
         'domicilio', 'numero', 'colonia', 'cp', 'telefono', 'correo_electronico', 'latitud', 'longitud',
     ];
 
-    public function tramites(): HasMany
+    public function tramites(): BelongsToMany
     {
-        return $this->hasMany(Tramite::class);
+        return $this->belongsToMany(Tramite::class, 'direccion_tramite', 'direccion_id', 'tramite_id');
     }
 }

@@ -2,13 +2,6 @@
 
 @section('title', $tramite?->nombre ?? 'Trámite no disponible')
 
-@php
-    $direccionMapa = $tramite?->direccion;
-    $mostrarMapa = $direccionMapa && is_numeric($direccionMapa->latitud) && is_numeric($direccionMapa->longitud)
-        && (float) $direccionMapa->latitud >= -90 && (float) $direccionMapa->latitud <= 90
-        && (float) $direccionMapa->longitud >= -180 && (float) $direccionMapa->longitud <= 180;
-@endphp
-
 @section('content')
     @if (! $tramite)
         <section class="bg-neza-canvas px-4 py-20"><div class="mx-auto max-w-xl rounded-2xl border border-neza-line bg-white p-8 text-center"><h1 class="text-2xl font-bold">Trámite no disponible</h1><p class="mt-3 text-sm text-neza-muted">La información del trámite todavía no está disponible.</p></div></section>
@@ -42,7 +35,7 @@
                     @if ($proceso->isNotEmpty())<article class="rounded-2xl border border-neza-line bg-white p-6"><h2 class="text-2xl font-bold">Proceso</h2><ol class="mt-4 space-y-4">@foreach ($proceso as $paso)<li class="flex gap-3 text-sm"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-neza-wine text-xs font-bold text-white">{{ $loop->iteration }}</span>{{ $paso }}</li>@endforeach</ol></article>@endif
                     @if ($preguntasFrecuentes->isNotEmpty())<article class="rounded-2xl border border-neza-line bg-white p-6"><h2 class="text-2xl font-bold">Preguntas frecuentes</h2><div class="mt-4 space-y-2">@foreach ($preguntasFrecuentes as $pregunta)<details class="rounded-xl border border-neza-line px-4 py-3"><summary class="cursor-pointer text-sm font-bold">{{ data_get($pregunta, 'pregunta') }}</summary><p class="mt-3 border-t border-neza-line pt-3 text-sm text-neza-muted">{{ data_get($pregunta, 'respuesta') }}</p></details>@endforeach</div></article>@endif
                 </div>
-                @if ($modalidades->isNotEmpty() || $formularioVersion || $tramite->direccion)
+                @if ($modalidades->isNotEmpty() || $formularioVersion || $tramite->direcciones->isNotEmpty())
                     <aside class="space-y-5">
                         @if ($modalidades->isNotEmpty() || $formularioVersion)
                             <section class="rounded-2xl border border-neza-line bg-white p-5">
@@ -50,14 +43,14 @@
                                 @if ($formularioVersion)<a href="{{ route('portal.tramites.iniciar', $tramite) }}" @class(['flex h-12 items-center justify-center rounded-xl bg-neza-wine text-sm font-bold text-white hover:bg-[#4c0f26]', 'mt-5' => $modalidades->isNotEmpty()])>Iniciar trámite</a>@endif
                             </section>
                         @endif
-                        @if ($tramite->direccion)
+                        @foreach ($tramite->direcciones as $direccion)
                             @php
-                                $direccion = $tramite->direccion;
+                                $mostrarMapa = is_numeric($direccion->latitud) && is_numeric($direccion->longitud) && (float) $direccion->latitud >= -90 && (float) $direccion->latitud <= 90 && (float) $direccion->longitud >= -180 && (float) $direccion->longitud <= 180;
                                 $calleNumero = collect([$direccion->domicilio, $direccion->numero])->filter(fn ($valor) => filled($valor))->join(' ');
                                 $domicilioCompleto = collect([$calleNumero, filled($direccion->colonia) ? 'Col. '.$direccion->colonia : null, filled($direccion->cp) ? 'C.P. '.$direccion->cp : null])->filter(fn ($valor) => filled($valor))->join(', ');
                             @endphp
-                            <section class="rounded-2xl border border-neza-line bg-white p-5" aria-labelledby="horarios-lugares-atencion">
-                                <h2 id="horarios-lugares-atencion" class="text-lg font-bold text-neza-wine">Horarios y lugares de atención</h2>
+                            <section class="rounded-2xl border border-neza-line bg-white p-5">
+                                <h2 class="text-lg font-bold text-neza-wine">Horarios y lugares de atención</h2>
                                 <p class="mt-2 text-sm text-neza-muted">Confirma que la oficina atienda tu trámite antes de acudir.</p>
                                 <div class="mt-4 border-l-2 border-amber-600 bg-amber-50 p-4 text-sm leading-relaxed text-neza-ink">
                                     <h3 class="font-bold text-neza-wine">{{ $direccion->nombre_oficina ?: 'Oficina de atención' }}</h3>
@@ -77,13 +70,13 @@
                                 </div>
                             </section>
                             @if ($mostrarMapa)
-                                <section class="rounded-2xl border border-neza-line bg-white p-5" aria-labelledby="ubicacion-oficina">
-                                    <h2 id="ubicacion-oficina" class="text-lg font-bold text-neza-ink">Ubicación de la oficina</h2>
+                                <section class="rounded-2xl border border-neza-line bg-white p-5">
+                                    <h2 class="text-lg font-bold text-neza-ink">Ubicación de la oficina</h2>
                                     <iframe src="https://maps.google.com/maps?q={{ $direccion->latitud }},{{ $direccion->longitud }}&amp;z=16&amp;output=embed" title="Mapa de ubicación de {{ $direccion->nombre_oficina ?: 'la oficina de atención' }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" class="mt-4 h-64 w-full rounded-lg border border-neza-line"></iframe>
                                     <a href="https://www.google.com/maps/search/?api=1&amp;query={{ $direccion->latitud }},{{ $direccion->longitud }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold text-neza-wine underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neza-wine">Ver ubicación en Google Maps <span class="sr-only">(abre en una pestaña nueva)</span></a>
                                 </section>
                             @endif
-                        @endif
+                        @endforeach
                     </aside>
                 @endif
             </div>

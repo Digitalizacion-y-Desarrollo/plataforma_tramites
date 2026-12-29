@@ -22,11 +22,32 @@ class DireccionController extends Controller
 {
     private const COLUMNAS = ['nombre_oficina', 'titular', 'dias_atencion', 'horario_atencion', 'domicilio', 'numero', 'colonia', 'cp', 'telefono', 'correo_electronico', 'latitud', 'longitud'];
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('catalogos.direcciones.index', [
-            'direcciones' => Direccion::query()->orderBy('nombre_oficina')->paginate(20),
+        $filtros = $request->validate([
+            'buscar' => ['nullable', 'string', 'max:100'],
+            'orden' => ['nullable', 'in:nombre_oficina,titular,domicilio,colonia'],
+            'direccion' => ['nullable', 'in:asc,desc'],
+            'por_pagina' => ['nullable', 'integer', 'in:10,20,50'],
         ]);
+
+        $busqueda = trim($filtros['buscar'] ?? '');
+        $orden = $filtros['orden'] ?? 'nombre_oficina';
+        $direccion = $filtros['direccion'] ?? 'asc';
+        $direcciones = Direccion::query()
+            ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
+                $consulta->where(function ($consulta) use ($busqueda): void {
+                    foreach (['nombre_oficina', 'titular', 'domicilio', 'numero', 'colonia', 'cp', 'telefono', 'correo_electronico'] as $columna) {
+                        $consulta->orWhere($columna, 'like', '%'.$busqueda.'%');
+                    }
+                });
+            })
+            ->orderBy($orden, $direccion)
+            ->orderBy('id')
+            ->paginate((int) ($filtros['por_pagina'] ?? 20))
+            ->withQueryString();
+
+        return view('catalogos.direcciones.index', compact('direcciones', 'busqueda', 'orden', 'direccion'));
     }
 
     public function create(): View
@@ -227,6 +248,8 @@ class DireccionController extends Controller
             'cp' => ['nullable', 'string', 'max:5'],
             'telefono' => ['nullable', 'string', 'max:255'],
             'correo_electronico' => ['nullable', 'string', 'max:255'],
+            'latitud' => ['nullable', 'numeric', 'between:-90,90', 'decimal:0,8'],
+            'longitud' => ['nullable', 'numeric', 'between:-180,180', 'decimal:0,8'],
         ];
     }
 }

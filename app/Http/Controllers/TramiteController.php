@@ -33,7 +33,7 @@ class TramiteController extends Controller
         ]);
 
         $tramites = Tramite::query()
-            ->with(['estado', 'formularioActivo.formulario', 'ultimoFormularioAsociado.formulario'])
+            ->with(['estado', 'formularioActivo.formulario', 'ultimoFormularioAsociado.formulario', 'direcciones'])
             ->where('tipo', $tipoCatalogo)
             ->when($filtros['q'] ?? null, function ($consulta, string $busqueda): void {
                 $consulta->where(function ($subconsulta) use ($busqueda): void {
@@ -130,6 +130,8 @@ class TramiteController extends Controller
             'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
             'direccion_id' => ['nullable', 'uuid', 'exists:direcciones,id'],
+            'direcciones_ids' => ['nullable', 'array'],
+            'direcciones_ids.*' => ['required', 'uuid', 'distinct', 'exists:direcciones,id'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
@@ -158,16 +160,18 @@ class TramiteController extends Controller
             return back()->withInput()->withErrors(['departamento_accesos_id' => 'Selecciona un departamento válido de Accesos.']);
         }
 
-        DB::transaction(function () use ($datos, $request, $departamento): void {
+        $direccionesIds = array_values($datos['direcciones_ids'] ?? (filled($datos['direccion_id'] ?? null) ? [$datos['direccion_id']] : []));
+        DB::transaction(function () use ($datos, $request, $departamento, $direccionesIds): void {
             $tramite = Tramite::create([
                 'clave' => $this->generarClave(), 'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
-                'direccion_id' => $datos['direccion_id'] ?? null,
+                'direccion_id' => $direccionesIds[0] ?? null,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
                 'tramite_estado_id' => $this->estadoId('BORRADOR'),
             ]);
+            $tramite->direcciones()->sync($direccionesIds);
             $this->sincronizarFormulario($tramite, $datos['formulario_version_id'] ?? null, $departamento['id']);
-            Auditoria::registrar($request, 'TRAMITE_CREADO', 'TRAMITE', $tramite->id, null, $this->datosAuditoria($tramite->refresh()));
+            Auditoria::registrar($request, 'TRAMITE_CREADO', 'TRAMITE', $tramite->id, null, [...$this->datosAuditoria($tramite->refresh()), 'direcciones_ids' => $tramite->direcciones()->pluck('direcciones.id')->all()]);
         });
 
         return redirect()->route('catalogo-tramites.index')->with('success', 'El trámite se creó correctamente.');
@@ -202,6 +206,8 @@ class TramiteController extends Controller
             'id_tramite_tesoreria' => ['nullable', 'integer', 'min:1'],
             'descripcion' => ['nullable', 'string'],
             'direccion_id' => ['nullable', 'uuid', 'exists:direcciones,id'],
+            'direcciones_ids' => ['nullable', 'array'],
+            'direcciones_ids.*' => ['required', 'uuid', 'distinct', 'exists:direcciones,id'],
             'departamento_accesos_id' => ['required', 'string', 'max:100'],
             'formulario_version_id' => ['nullable', 'uuid'],
             'duracion' => ['nullable', 'string', 'max:100'],
@@ -231,15 +237,20 @@ class TramiteController extends Controller
         }
 
         DB::transaction(function () use ($catalogo_tramite, $datos, $request, $departamento): void {
-            $anteriores = $this->datosAuditoria($catalogo_tramite);
+            $anteriores = [...$this->datosAuditoria($catalogo_tramite), 'direcciones_ids' => $catalogo_tramite->direcciones()->pluck('direcciones.id')->all()];
             $catalogo_tramite->update([
                 'id_tramite_tesoreria' => $datos['id_tramite_tesoreria'] ?? null, 'nombre' => $datos['nombre'], 'descripcion' => $datos['descripcion'] ?? null,
                 'direccion_id' => array_key_exists('direccion_id', $datos) ? $datos['direccion_id'] : $catalogo_tramite->direccion_id,
                 'departamento_accesos_id' => $departamento['id'], 'departamento_nombre_snapshot' => $departamento['nombre'],
                 ...$this->datosPublicos($datos), ...$this->datosDetalleAdministrativo($datos), 'activo' => $request->boolean('activo'),
             ]);
+            if ($request->has('direcciones_enviadas') || array_key_exists('direcciones_ids', $datos) || array_key_exists('direccion_id', $datos)) {
+                $ids = array_values($datos['direcciones_ids'] ?? (filled($datos['direccion_id'] ?? null) ? [$datos['direccion_id']] : []));
+                $catalogo_tramite->direcciones()->sync($ids);
+                $catalogo_tramite->update(['direccion_id' => $ids[0] ?? null]);
+            }
             $this->sincronizarFormulario($catalogo_tramite, $datos['formulario_version_id'] ?? null, $departamento['id']);
-            Auditoria::registrar($request, 'TRAMITE_ACTUALIZADO', 'TRAMITE', $catalogo_tramite->id, $anteriores, $this->datosAuditoria($catalogo_tramite->refresh()));
+            Auditoria::registrar($request, 'TRAMITE_ACTUALIZADO', 'TRAMITE', $catalogo_tramite->id, $anteriores, [...$this->datosAuditoria($catalogo_tramite->refresh()), 'direcciones_ids' => $catalogo_tramite->direcciones()->pluck('direcciones.id')->all()]);
         });
 
         return redirect()->route('catalogo-tramites.index')->with('success', 'El trámite se actualizó correctamente.');

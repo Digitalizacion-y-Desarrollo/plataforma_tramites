@@ -27,6 +27,10 @@ class DireccionTest extends TestCase
             $table->uuid('direccion_id')->nullable();
             $table->softDeletes();
         });
+        Schema::create('direccion_tramite', function (Blueprint $table): void {
+            $table->unsignedBigInteger('tramite_id');
+            $table->uuid('direccion_id');
+        });
         Schema::create('auditorias', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('actor_accesos_id')->nullable();
@@ -68,6 +72,21 @@ class DireccionTest extends TestCase
         foreach (['DIRECCION_CREADA', 'DIRECCION_ACTUALIZADA', 'DIRECCION_ELIMINADA'] as $accion) {
             $this->assertDatabaseHas('auditorias', ['accion' => $accion, 'entidad_id' => $direccion->id, 'actor_accesos_id' => '1']);
         }
+    }
+
+    public function test_catalog_search_sort_and_pagination_apply_to_all_directions(): void
+    {
+        $this->withSession(['accesos' => ['id' => '1', 'roles' => ['superuser']]]);
+        for ($i = 1; $i <= 12; $i++) {
+            Direccion::create($this->datos(['nombre_oficina' => sprintf('Oficina %02d', $i), 'titular' => 'Titular com?n']));
+        }
+        Direccion::create($this->datos(['nombre_oficina' => 'Otra direcci?n', 'titular' => 'Persona distinta']));
+
+        $this->get(route('catalogo-direcciones.index', ['buscar' => 'Titular com?n', 'orden' => 'nombre_oficina', 'direccion' => 'desc', 'por_pagina' => 10]))
+            ->assertOk()->assertSeeInOrder(['Oficina 12', 'Oficina 11', 'Oficina 03'])
+            ->assertDontSee('Oficina 02')->assertDontSee('Otra direcci?n')->assertSee('12 direcciones encontradas');
+        $this->get(route('catalogo-direcciones.index', ['buscar' => 'Titular com?n', 'orden' => 'nombre_oficina', 'direccion' => 'desc', 'por_pagina' => 10, 'page' => 2]))
+            ->assertOk()->assertSee('Oficina 02')->assertSee('Oficina 01')->assertDontSee('Oficina 12');
     }
 
     public function test_invalid_data_is_rejected(): void
@@ -144,6 +163,15 @@ class DireccionTest extends TestCase
             ->post(route('catalogo-direcciones.store'), $this->datos(['correo_electronico' => 'N/A']))
             ->assertRedirect(route('catalogo-direcciones.index'));
         $this->assertDatabaseHas('direcciones', ['correo_electronico' => 'N/A']);
+    }
+
+    public function test_guarda_coordenadas_manuales_y_rechaza_fuera_de_rango(): void
+    {
+        $this->withSession(['accesos' => ['id' => '1', 'roles' => ['superuser']]]);
+        $this->post(route('catalogo-direcciones.store'), $this->datos(['latitud' => '19.40000001', 'longitud' => '-99.01234567']))->assertRedirect(route('catalogo-direcciones.index'));
+        $direccion = Direccion::firstOrFail();
+        $this->assertEqualsWithDelta(19.40000001, (float) $direccion->latitud, 0.000000001);
+        $this->put(route('catalogo-direcciones.update', $direccion), $this->datos(['latitud' => '91', 'longitud' => '-181']))->assertSessionHasErrors(['latitud', 'longitud']);
     }
 
     public function test_manual_form_accepts_missing_fields_and_can_clear_them(): void
