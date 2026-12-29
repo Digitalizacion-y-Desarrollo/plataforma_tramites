@@ -15,7 +15,7 @@
             'Sujeto de inspección' => $tramite->sujeto_inspeccion,
             'Criterios de resolución' => $tramite->criterios_resolucion,
             'Unidad administrativa responsable' => $tramite->unidad_administrativa_responsable,
-            'Fundamento jurídico' => $tramite->fund_juridico,
+            'Fundamento jurídico' => $tramite->fundamento_juridico,
         ])->filter(fn ($valor) => filled($valor));
         $modalidades = collect($tramite->modalidades ?? [])->map(fn ($modalidad) => $modalidad === 'EN_LINEA' ? 'En línea' : 'Presencial');
         $requisitosGuardados = collect($tramite->requisitos ?? []);

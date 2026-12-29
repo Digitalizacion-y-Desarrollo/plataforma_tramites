@@ -11,7 +11,8 @@
         "chillerlan/php-qrcode": "5.0",
         "dedoc/scramble": "^0.13.51",
         "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10.1"
+        "laravel/tinker": "^2.10.1",
+        "phpoffice/phpspreadsheet": "^5.14"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -82,6 +83,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.36"
         }
     },
     "minimum-stability": "stable",

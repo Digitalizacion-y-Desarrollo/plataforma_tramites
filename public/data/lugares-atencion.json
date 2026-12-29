@@ -1,0 +1,56 @@
+[
+  {
+    "nombre": "CENTRO PLURICULTURAL EMILIANO ZAPATA",
+    "cp": "57760",
+    "colonia": "BENITO JUÁREZ - VILLADA",
+    "calle": "AVENIDA SAN ÁNGEL",
+    "numero": "SN",
+    "latitud": 19.39792886,
+    "longitud": -99.01128661
+  },
+  {
+    "nombre": "PARQUE DEL PUEBLO",
+    "cp": "57718",
+    "colonia": "BENITO JUÁREZ - AMP. VILLADA",
+    "calle": "SAN ESTEBAN",
+    "numero": "SN",
+    "latitud": 19.39507793,
+    "longitud": -99.0072206
+  },
+  {
+    "nombre": "AUDITORIO ALFREDO DEL MAZO",
+    "cp": "57750",
+    "colonia": "METROPOLITANA 3ª",
+    "calle": "TACUBAYA",
+    "numero": "SN",
+    "latitud": 19.38807707,
+    "longitud": -99.01775094
+  },
+  {
+    "nombre": "EXPLANADA PALACIO MUNICIPAL",
+    "cp": "57000",
+    "colonia": "BENITO JUÁREZ I ORIENTE",
+    "calle": "CHIMALHUACÁN",
+    "numero": "SN",
+    "latitud": 19.40778158,
+    "longitud": -99.01868358
+  },
+  {
+    "nombre": "ESTADIO NEZA 86",
+    "cp": "57809",
+    "colonia": "BENITO JUÁREZ III BACHILLERES",
+    "calle": "LÁZARO CÁRDENAS",
+    "numero": "SN",
+    "latitud": 19.40654507,
+    "longitud": -98.98839548
+  },
+  {
+    "nombre": "PLAZA CIUDAD JARDÍN",
+    "cp": "57300",
+    "colonia": "LAS FLORES",
+    "calle": "BORDO DE XOCHIACA",
+    "numero": "SN",
+    "latitud": 19.42280832,
+    "longitud": -99.0228452
+  }
+]

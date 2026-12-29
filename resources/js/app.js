@@ -1,6 +1,9 @@
 import './bootstrap';
 import './accessibility';
 import Swal from 'sweetalert2';
+import './catalogo-direcciones';
+import './lugares-atencion';
+import './tramite-direccion-atencion';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import './categorias-tramites';
 
@@ -554,6 +557,8 @@ document.querySelectorAll('[data-modal-open]').forEach((boton) => {
             descripcion.value = boton.dataset.tramiteDescripcion;
             modal.querySelector('#editar-departamento').value = boton.dataset.tramiteDepartamento || '';
             modal.querySelector('#editar-formulario').value = boton.dataset.tramiteFormulario || '';
+            const direcciones = JSON.parse(boton.dataset.tramiteDirecciones || '[]');
+            modal.querySelectorAll('[name="direcciones_ids[]"]').forEach((campo) => { campo.checked = direcciones.includes(campo.value); });
             actualizarFormulariosDeTramite(formulario);
             activo.checked = boton.dataset.tramiteActivo === '1';
 
@@ -693,7 +698,7 @@ document.querySelectorAll('[data-requisitos-builder]').forEach((builder) => {
         secciones.forEach((seccion, indiceSeccion) => {
             const tarjeta = document.createElement('article'); tarjeta.className = 'rounded-xl border border-neza-line bg-neza-canvas p-4';
             const cabecera = document.createElement('div'); cabecera.className = 'flex flex-wrap items-center gap-2';
-            const titulo = document.createElement('input'); titulo.type = 'text'; titulo.maxLength = 200; titulo.placeholder = 'Título de la sección'; titulo.value = seccion.titulo; titulo.className = 'min-w-48 flex-1 rounded-lg border border-neza-line bg-white px-3 py-2 text-sm'; titulo.addEventListener('input', () => { seccion.titulo = titulo.value; const oculto = ocultos.querySelector(`[name="requisitos[${indiceSeccion}][titulo]"]`); if (oculto) oculto.value = titulo.value; });
+            const titulo = document.createElement('input'); titulo.type = 'text'; titulo.placeholder = 'Título de la sección'; titulo.value = seccion.titulo; titulo.className = 'min-w-48 flex-1 rounded-lg border border-neza-line bg-white px-3 py-2 text-sm'; titulo.addEventListener('input', () => { seccion.titulo = titulo.value; const oculto = ocultos.querySelector(`[name="requisitos[${indiceSeccion}][titulo]"]`); if (oculto) oculto.value = titulo.value; });
             cabecera.append(titulo, boton('↑', 'rounded border border-neza-line px-2 py-1 text-sm', () => mover(secciones, indiceSeccion, -1)), boton('↓', 'rounded border border-neza-line px-2 py-1 text-sm', () => mover(secciones, indiceSeccion, 1)), boton('Eliminar sección', 'text-sm font-semibold text-rose-700 hover:text-rose-900', () => { secciones.splice(indiceSeccion, 1); renderizar(); }));
             tarjeta.append(cabecera);
             const requisitos = document.createElement('ul'); requisitos.className = 'mt-3 space-y-2';
@@ -703,7 +708,7 @@ document.querySelectorAll('[data-requisitos-builder]').forEach((builder) => {
                 fila.append(texto, boton('↑', 'rounded border border-neza-line px-2 py-1 text-xs', () => mover(seccion.requisitos, indiceRequisito, -1)), boton('↓', 'rounded border border-neza-line px-2 py-1 text-xs', () => mover(seccion.requisitos, indiceRequisito, 1)), boton('Eliminar', 'text-xs font-semibold text-rose-700 hover:text-rose-900', () => { seccion.requisitos.splice(indiceRequisito, 1); renderizar(); }));
                 requisitos.append(fila);
             });
-            const entrada = document.createElement('input'); entrada.type = 'text'; entrada.maxLength = 500; entrada.placeholder = 'Agrega un requisito y presiona Enter'; entrada.className = 'mt-3 w-full rounded-lg border border-neza-line bg-white px-3 py-2 text-sm';
+            const entrada = document.createElement('input'); entrada.type = 'text'; entrada.placeholder = 'Agrega un requisito y presiona Enter'; entrada.className = 'mt-3 w-full rounded-lg border border-neza-line bg-white px-3 py-2 text-sm';
             const agregar = () => { const valor = entrada.value.trim(); if (!valor) return; seccion.requisitos.push(valor); renderizar(); };
             entrada.addEventListener('keydown', (evento) => { if (evento.key === 'Enter') { evento.preventDefault(); agregar(); } });
             tarjeta.append(requisitos, entrada, boton('Agregar requisito', 'mt-2 rounded-lg border border-neza-wine px-3 py-2 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft', agregar));

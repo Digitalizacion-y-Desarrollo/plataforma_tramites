@@ -58,7 +58,7 @@ class ApiRetysTramiteController extends Controller
             'nombre' => $tramite->nombre,
             'area' => $tramite->departamento_nombre_snapshot,
             'tipo' => $tramite->tipo,
-            'fundamento_juridico' => $tramite->fund_juridico,
+            'fundamento_juridico' => $tramite->fundamento_juridico,
             'costo' => $tramite->costo,
             'requisitos' => $tramite->requisitos,
             'tiempo' => $tramite->tiempo_estimado,

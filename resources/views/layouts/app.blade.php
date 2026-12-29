@@ -13,6 +13,7 @@
             request()->routeIs('formulario.*') => 'Formularios',
             request()->routeIs('catalogo-tramites.*') => 'Catálogo de trámites',
             request()->routeIs('catalogo-servicios.*') => 'Catálogo de servicios',
+            request()->routeIs('catalogo-direcciones.*') => 'Catálogo de direcciones',
             request()->routeIs('catalogo-estados*') => 'Catálogos',
             request()->routeIs('auditoria.*') => 'Auditoría',
             request()->routeIs('configuracion-general.*') => 'Configuración general',
@@ -115,6 +116,7 @@
                         </svg>
                     </summary>
                     <div class="mt-1 grid gap-1 border-l border-neza-line pl-3">
+                        <a href="{{ route('catalogo-direcciones.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('catalogo-direcciones.*')])>Catálogo de direcciones</a>
                         <a href="{{ route('catalogo-estados.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('catalogo-estados.*')])>Estados de solicitudes</a>
                         <a href="{{ route('catalogo-estados-formularios.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('catalogo-estados-formularios.*')])>Estados de formularios</a>
                         <a href="{{ route('catalogo-estados-documentos.index') }}" @class(['!py-2 !text-xs', 'active' => request()->routeIs('catalogo-estados-documentos.*')])>Estados de documentos</a>

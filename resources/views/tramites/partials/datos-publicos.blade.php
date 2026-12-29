@@ -31,7 +31,7 @@
     @php($items = array_values((array) $valor($campo, $tramite?->{$campo} ?? [])))
     <section data-list-builder data-list-name="{{ $campo }}" data-list-inicial='@json($items)'>
         <label for="{{ $modo }}-{{ $campo }}" class="block text-sm font-semibold text-neza-ink">{{ $etiqueta }}</label><p class="mt-1 text-xs text-neza-muted">{{ $ayuda }}.</p>
-        <div class="mt-2 flex gap-2"><input id="{{ $modo }}-{{ $campo }}" data-list-input type="text" maxlength="500" placeholder="{{ $ayuda }}" class="min-w-0 flex-1 rounded-lg border border-neza-line px-3 py-2.5 text-sm"><button type="button" data-list-add class="rounded-lg border border-neza-wine px-3 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft">Agregar</button></div>
+        <div class="mt-2 flex gap-2"><input id="{{ $modo }}-{{ $campo }}" data-list-input type="text" placeholder="{{ $ayuda }}" class="min-w-0 flex-1 rounded-lg border border-neza-line px-3 py-2.5 text-sm"><button type="button" data-list-add class="rounded-lg border border-neza-wine px-3 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft">Agregar</button></div>
         <ul data-list-items class="mt-3 space-y-2"></ul><div data-list-hidden></div>
     </section>
 @endforeach
@@ -39,6 +39,6 @@
 @php($preguntas = array_values((array) $valor('preguntas_frecuentes', $tramite?->preguntas_frecuentes ?? [])))
 <section data-faq-builder data-faq-inicial='@json($preguntas)'>
     <h3 class="text-sm font-semibold text-neza-ink">Preguntas frecuentes</h3><p class="mt-1 text-xs text-neza-muted">Agrega cada pregunta con su respuesta; se mostrarán al público en un acordeón.</p>
-    <div class="mt-3 grid gap-2"><input data-faq-question type="text" maxlength="500" placeholder="Pregunta" class="rounded-lg border border-neza-line px-3 py-2.5 text-sm"><textarea data-faq-answer rows="3" maxlength="2000" placeholder="Respuesta" class="resize-y rounded-lg border border-neza-line px-3 py-2.5 text-sm"></textarea><button type="button" data-faq-add class="justify-self-start rounded-lg border border-neza-wine px-3 py-2 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft">Agregar pregunta</button></div>
+    <div class="mt-3 grid gap-2"><input data-faq-question type="text" placeholder="Pregunta" class="rounded-lg border border-neza-line px-3 py-2.5 text-sm"><textarea data-faq-answer rows="3" placeholder="Respuesta" class="resize-y rounded-lg border border-neza-line px-3 py-2.5 text-sm"></textarea><button type="button" data-faq-add class="justify-self-start rounded-lg border border-neza-wine px-3 py-2 text-sm font-semibold text-neza-wine hover:bg-neza-wine-soft">Agregar pregunta</button></div>
     <div data-faq-items class="mt-3 space-y-2"></div><div data-faq-hidden></div>
 </section>
